@@ -1,0 +1,5263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Daily Attendance System with Summary & Pie Chart PDF</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#4338ca,#7c3aed);
+  }
+  .container {
+    max-width: 1500px;
+    margin: auto;
+    padding: 15px;
+  }
+  .card {
+    background: #fff;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,.3);
+  }
+  .company-title {
+    text-align: center;
+    font-size: 30px;
+    font-weight: 900;
+    color: #1e3a8a;
+  }
+  .att-date {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+  input, select, button {
+    padding: 7px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-weight: 700;
+  }
+  button {
+    background: #4338ca;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 2px solid #000;
+    padding: 4px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 11px;
+  }
+  th {
+    background: #4338ca;
+    color: #fff;
+  }
+  .action {
+    font-size: 11px;
+    padding: 3px 5px;
+  }
+  .edit {
+    background: #fde047;
+    color: #000;
+  }
+  .del {
+    background: #dc2626;
+    color: #fff;
+  }
+  .no-print {}
+
+  /* ===== STATUS COLOR BOX ===== */
+  .status-box {
+    display: inline-block;
+    min-width: 18px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .status-P {
+    background: #16a34a;
+  }
+  .status-A {
+    background: #dc2626;
+  }
+  .status-R {
+    background: #2563eb;
+  }
+  .status-H {
+    background: #facc15;
+    color: #000;
+  }
+  .status-PR {
+    background: #059669; /* green shade */
+  }
+  .status-PH {
+    background: #ca8a04; /* yellow-orange */
+    color: #000;
+  }
+
+  /* ===== PDF ===== */
+  #pdfArea {
+    background: #fff;
+    padding: 10px;
+    display: none;
+    page-break-inside: avoid;
+  }
+  #pdfArea table {
+    width: 100%;
+    border-collapse: collapse;
+    page-break-inside: avoid;
+  }
+  #pdfArea tr {
+    page-break-inside: avoid;
+  }
+  /* PDF WIDTH */
+  .pdf-sn {
+    width: 15px;
+  }
+  .pdf-name {
+    width: 100px;
+  }
+  .pdf-des {
+    width: 80px;
+  }
+  .pdf-ref {
+    width: 25px;
+  }
+  .pdf-time {
+    width: 30px;
+  }
+  .pdf-total {
+    width: 35px;
+  }
+  .pdf-status {
+    width: 20px;
+  }
+  /* Summary table in PDF */
+  #pdfSummary {
+    margin-top: 20px;
+    border: 2px solid #000;
+    page-break-inside: avoid;
+  }
+  #pdfSummary th, #pdfSummary td {
+    border: 2px solid #000;
+    padding: 6px;
+    font-weight: 900;
+    font-size: 13px;
+  }
+  #pdfSummary th {
+    background: #4338ca;
+    color: #fff;
+  }
+  /* Pie chart container */
+  #pdfPieChartContainer {
+    width: 250px;
+    margin: 20px auto 0 auto;
+    page-break-inside: avoid;
+  }
+
+  /* Quick Status Buttons */
+  .status-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .status-buttons button {
+    flex: 1;
+    font-weight: 900;
+    font-size: 18px;
+  }
+#loginBox{
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, #2563eb, #1e40af);
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== SMALL TOP RIGHT BUTTONS (LOGOUT / BACKUP) ===== */
+.auth-actions{
+  float: right;
+  display: flex;
+  flex-direction: column;   /* Logout ke niche Backup */
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.auth-actions button{
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+}
+.three-dot-btn{
+  background:#1f2937;
+  color:#fff;
+  font-size:18px;
+  padding:4px 10px;
+  border-radius:6px;
+}
+
+.menu-box{
+  display:none;
+  position:absolute;
+  right:0;
+  margin-top:4px;
+  background:#fff;
+  border-radius:6px;
+  box-shadow:0 5px 15px rgba(0,0,0,.3);
+  overflow:hidden;
+}
+
+.menu-box button{
+  width:100%;
+  border:none;
+  background:#fff;
+  color:#000;
+  padding:6px 12px;
+  text-align:left;
+}
+
+.menu-box button:hover{
+  background:#e5e7eb;
+}
+/* DASHBOARD CARDS */
+.dash-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 15px 0;
+}
+
+.dash-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 15px;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.dash-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.dash-value {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.dash-card.present { border-left: 6px solid #28a745; }
+.dash-card.absent  { border-left: 6px solid #dc3545; }
+.dash-card.month   { border-left: 6px solid #007bff; }
+.toggle-btn {
+  background: #007bff;
+  color: #fff;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  margin: 10px 0;
+}
+
+.toggle-btn:hover {
+  background: #0056b3;
+}
+.bulk-actions {
+  margin: 10px 0;
+}
+
+.bulk-btn {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+  margin-right: 8px;
+}
+
+.bulk-btn.present { background:#16a34a; color:#fff }
+.bulk-btn.absent  { background:#dc2626; color:#fff }
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 25px 0;
+}
+
+.feature-card {
+  background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color: #fff;
+  padding: 35px 20px;
+  border-radius: 14px;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,.25);
+  transition: all .25s ease;
+}
+
+.feature-card span {
+  display: block;
+  margin-top: 12px;
+  font-size: 16px;
+}
+
+.feature-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  background: linear-gradient(135deg,#141e30,#243b55);
+}
+
+.back-btn {
+  background: #34495e;
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+/* ===== GLOBAL EMPLOYEE SEARCH ===== */
+.emp-search {
+  padding: 12px 16px;        /* 🔑 border se gap */
+  margin: 10px 0 15px 0;
+  background: #f8fafc;      /* soft professional bg */
+  border-radius: 12px;
+}
+
+.emp-search input {
+  width: 100%;
+  box-sizing: border-box;   /* 🔑 overflow fix */
+  padding: 12px 14px;
+  font-size: 16px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  outline: none;
+  transition: all .2s ease;
+}
+
+.emp-search input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.15);
+  background: #fff;
+}
+/* ===== EMPLOYEE PROFILE GRID FIX ===== */
+.profile-card{
+  box-sizing:border-box;
+  max-width:100%;
+  overflow:hidden;
+}
+
+.profile-card .grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:14px;
+  box-sizing:border-box;
+}
+
+/* ===== DOCUMENT SECTION BORDER FIX ===== */
+.doc-grid{
+  box-sizing:border-box;
+}
+
+.doc-box{
+  box-sizing:border-box;
+  width:100%;
+  overflow:hidden;
+  border:2px dashed #c7d2fe;
+  padding:12px;
+  border-radius:10px;
+  background:#f8fafc;
+}
+
+/* ===== INPUT / FILE FIX ===== */
+.profile-card input,
+.profile-card button{
+  width:100%;
+  box-sizing:border-box;
+}
+
+/* ===== PREVIEW AREA FIX ===== */
+.doc-preview{
+  box-sizing:border-box;
+  width:100%;
+  margin-top:6px;
+  overflow:hidden;
+}
+
+.doc-preview img{
+  max-width:100%;
+  height:120px;
+  object-fit:contain;
+  border-radius:6px;
+  border:1px solid #ccc;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #payslipArea, #payslipArea * {
+    visibility: visible;
+  }
+
+  #payslipArea {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+
+  .no-print {
+    display: none;
+  }
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+/* 🔥 SAME SIZE FOR ALL CARDS */
+.feature-card {
+  height: 170px;              /* ✅ FIXED HEIGHT */
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0f2a33, #1b3f4a);
+  color: #fff;
+  padding: 20px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;    /* ✅ vertically center */
+  align-items: center;        /* ✅ horizontally center */
+
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-4px);
+}
+
+.feature-card .icon {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.feature-card .title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.feature-card .desc {
+  font-size: 14px;
+  opacity: 0.85;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* VARIABLES (Theme Ready) */
+:root {
+  --primary: #2563eb;
+  --bg: #f5f7fb;
+  --card-bg: #ffffff;
+  --text: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+}
+
+body.dark {
+  --bg: #0f172a;
+  --card-bg: #1e293b;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --border: #334155;
+}
+
+/* BODY */
+body {
+  background: var(--bg);
+  color: var(--text);
+  padding-bottom: 40px;
+}
+
+/* =======================
+   TOP APP BAR
+======================= */
+.app-topbar {
+  height: 60px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+/* LEFT */
+.app-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.app-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+/* RIGHT ICONS */
+.app-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon-btn {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 50%;
+  transition: 0.2s ease;
+}
+
+.icon-btn:hover {
+  background: rgba(37, 99, 235, 0.1);
+}
+
+/* =======================
+   WELCOME CARD
+======================= */
+.welcome-card {
+  margin: 16px;
+  padding: 20px;
+  background: linear-gradient(
+    135deg,
+    var(--primary),
+    #3b82f6
+  );
+  color: #fff;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
+
+.welcome-card h2 {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.welcome-card p {
+  font-size: 14px;
+  opacity: 0.9;
+  line-height: 1.4;
+}
+
+/* =======================
+   RESPONSIVE
+======================= */
+@media (max-width: 480px) {
+  .app-name {
+    font-size: 14px;
+  }
+
+  .welcome-card h2 {
+    font-size: 20px;
+  }
+}
+/* SEARCH BOX IN TOP BAR */
+.top-emp-search{
+  position:absolute;
+  top:70px;
+  right:80px;
+  background:#ffffff;
+  padding:10px;
+  border-radius:12px;
+  box-shadow:0 10px 25px rgba(0,0,0,.25);
+  display:none;
+  z-index:999;
+}
+
+.top-emp-search input{
+  width:220px;
+  padding:10px 14px;
+  border-radius:10px;
+  border:1.5px solid #cbd5e1;
+  font-size:15px;
+  font-weight:600;
+  outline:none;
+}
+
+/* MOBILE */
+@media(max-width:768px){
+  .top-emp-search{
+    right:12px;
+    top:60px;
+  }
+  .top-emp-search input{
+    width:180px;
+  }
+}
+.app-right{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  position:relative;
+}
+
+/* SEARCH FLOAT BOX */
+.top-emp-search{
+  position:absolute;
+  top:58px;
+  right:90px;   /* 🔑 right aligned */
+  background:#ffffff;
+  padding:10px;
+  border-radius:12px;
+  box-shadow:0 12px 30px rgba(0,0,0,.25);
+  display:none;
+  z-index:1000;
+}
+
+.top-emp-search input{
+  width:220px;
+  padding:10px 14px;
+  border-radius:10px;
+  border:1.5px solid #cbd5e1;
+  font-size:15px;
+  font-weight:600;
+}
+
+/* MOBILE */
+@media(max-width:768px){
+  .top-emp-search{
+    right:10px;
+    top:55px;
+  }
+  .top-emp-search input{
+    width:180px;
+  }
+}
+
+/* TOP BAR RIGHT CONTROL FIX */
+.app-topbar,
+.top-strip,
+.header,
+.header-bar{
+  display:flex;
+  align-items:center;
+}
+
+/* RIGHT SIDE ICON GROUP */
+.app-right,
+.header-right,
+.top-actions{
+  margin-left:auto !important;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+/* SEARCH BOX FLOAT (HIDDEN BY DEFAULT) */
+.emp-search{
+  position:absolute !important;
+  top:60px;
+  right:16px;
+  width:240px;
+  display:none;
+  background:#fff;
+  padding:10px;
+  border-radius:12px;
+  box-shadow:0 12px 25px rgba(0,0,0,.25);
+  z-index:9999;
+}
+
+/* SEARCH INPUT */
+.emp-search input{
+  width:100%;
+  padding:10px 14px;
+  font-size:15px;
+  font-weight:600;
+  border-radius:10px;
+  border:1.5px solid #cbd5e1;
+}
+
+/* SHOW WHEN ACTIVE */
+.emp-search.show{
+  display:block;
+}
+
+/* ICON BUTTONS */
+.icon-btn,
+.search-btn,
+.menu-btn{
+  background:none;
+  border:none;
+  font-size:20px;
+  cursor:pointer;
+}
+
+/* MOBILE FIX */
+@media(max-width:768px){
+  .emp-search{
+    right:8px;
+    width:200px;
+  }
+}
+/* ===== TOP STRIP (HRMS SERVICE) ===== */
+.app-topbar,
+.top-strip,
+.header {
+  background: linear-gradient(135deg,#2563eb,#3b82f6);
+  border-bottom: none;
+  box-shadow: none;
+}
+
+/* HRMS SERVICE TEXT */
+.app-name,
+.header h1,
+.header-title {
+  color: #fff !important;
+  font-weight: 800;
+}
+
+/* ICONS WHITE */
+.app-topbar button,
+.app-topbar i {
+  color: #fff !important;
+}
+/* WELCOME CARD FIX */
+.welcome-card {
+  margin: 0;
+  border-radius: 0 0 22px 22px;   /* only bottom round */
+  background: linear-gradient(135deg,#2563eb,#3b82f6);
+  box-shadow: none;
+}
+
+/* REMOVE GAP BETWEEN TOP + WELCOME */
+.app-topbar + .welcome-card {
+  margin-top: -1px;
+}
+/* SUMMARY CONTAINER */
+.dash-cards {
+  margin-top: -25px;   /* hero ke andar se nikalta hua feel */
+  padding: 20px;
+}
+
+/* SUMMARY CARD STYLE */
+.dash-card {
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(0,0,0,.12);
+}
+
+/* BORDER COLORS FULL (as you wanted earlier) */
+.dash-card.present { border: 2px solid #16a34a; }
+.dash-card.absent  { border: 2px solid #dc2626; }
+.dash-card.month   { border: 2px solid #2563eb; }
+
+/* ===============================
+   FORCE GALAXY BLUE THEME
+   =============================== */
+
+/* BODY BACKGROUND */
+body{
+  background: linear-gradient(
+    180deg,
+    #2563eb 0%,
+    #1e40af 40%,
+    #0f172a 100%
+  ) !important;
+  color:#111 !important;
+}
+
+/* ===============================
+   TOP STRIP + WELCOME = ONE BLOCK
+   =============================== */
+.app-topbar,
+.top-strip,
+.header{
+  background: linear-gradient(
+    135deg,
+    #2563eb,
+    #1e40af,
+    #0f172a
+  ) !important;
+  border:none !important;
+}
+
+.app-topbar *,
+.top-strip *,
+.header *{
+  color:#fff !important;
+}
+
+/* WELCOME CARD (same colour – no white gap) */
+.welcome-card{
+  background: linear-gradient(
+    135deg,
+    #2563eb,
+    #1e40af,
+    #0f172a
+  ) !important;
+  box-shadow:none !important;
+  margin-top:-6px; /* 🔑 header se gap khatam */
+}
+
+/* ===============================
+   MAIN WHITE CONTAINER (FLOATING)
+   =============================== */
+.container,
+.card{
+  background:#f8fafc !important;
+  border-radius:22px;
+  box-shadow:0 20px 40px rgba(0,0,0,.25);
+}
+
+/* ===============================
+   SUMMARY CARDS (WHITE SAFE)
+   =============================== */
+.dash-card{
+  background:#ffffff !important;
+  color:#111 !important;
+}
+
+/* ===============================
+   FEATURE CARDS = GALAXY BLUE
+   =============================== */
+.feature-card{
+  background: linear-gradient(
+    145deg,
+    #1e40af,
+    #0f172a
+  ) !important;
+  color:#fff !important;
+  box-shadow:
+    0 18px 40px rgba(0,0,0,.45),
+    inset 0 0 40px rgba(37,99,235,.35);
+}
+
+.feature-card *{
+  color:#fff !important;
+}
+
+/* ===============================
+   TABLE SAFETY (NO WHITE BUG)
+   =============================== */
+table{
+  background:#fff !important;
+}
+
+th{
+  background:#2563eb !important;
+  color:#fff !important;
+}
+
+/* ===============================
+   DARK MODE FIX (NOT WHITE)
+   =============================== */
+body.dark{
+  background: linear-gradient(
+    180deg,
+    #0b1220,
+    #020617
+  ) !important;
+}
+
+body.dark .card,
+body.dark .container{
+  background:#020617 !important;
+  color:#e5e7eb !important;
+}
+
+.dash-card.total {
+  border-left: 6px solid #facc15; /* Yellow */
+}
+
+.dash-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 10px 25px rgba(0,0,0,.08);
+  position: relative;
+  overflow: hidden;
+}
+
+/* LEFT COLOR STRIP – SAME FOR ALL */
+.dash-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 100%;
+  border-radius: 16px 0 0 16px;
+}
+
+/* COLORS */
+.dash-card.present::before { background:#22c55e; } /* Green */
+.dash-card.absent::before  { background:#ef4444; } /* Red */
+.dash-card.month::before   { background:#3b82f6; } /* Blue */
+.dash-card.total::before   { background:#facc15; } /* Yellow */
+
+/* REMOVE OLD BORDERS IF ANY */
+.dash-card {
+  border: none !important;
+}
+
+/* Hide white / duplicate menu dots */
+.top-bar .menu-white,
+.top-bar .more-white,
+.white-menu,
+.menu-light {
+  display: none !important;
+}
+
+.date-strip {
+  margin: 16px 0 20px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg,#2563eb,#1e3a8a);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 10px 25px rgba(37,99,235,.35);
+}
+
+.date-strip .dt {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.date-strip .tm {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.date-strip input[type="date"] {
+  background: rgba(255,255,255,.15);
+  color: #fff;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.date-strip input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+.date-bar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 16px;
+  margin:10px 0;
+  border-radius:12px;
+  background:linear-gradient(135deg,#667eea,#764ba2);
+  color:#fff;
+  z-index:5;
+}
+
+.att-date{
+  font-size:16px;
+  font-weight:600;
+}
+
+#dateInput{
+  border:none;
+  padding:6px 10px;
+  border-radius:6px;
+  font-size:14px;
+}
+
+/* =======================
+   BOTTOM BAR
+======================= */
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 64px;
+  background: linear-gradient(135deg,#1e3a8a,#2563eb);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  box-shadow: 0 -6px 20px rgba(0,0,0,0.25);
+  z-index: 999;
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+}
+
+.bottom-bar button {
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.bottom-bar button span {
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.bottom-bar button:active {
+  transform: scale(0.92);
+}
+
+/* page content bottom space */
+body {
+  padding-bottom: 70px;
+}
+/* =========================
+   BOTTOM BAR – RAISED STYLE
+========================= */
+
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 72px;
+  background: linear-gradient(135deg,#1e40af,#1e3a8a,#0f172a);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 8px 6px;
+  box-shadow: 0 -10px 30px rgba(0,0,0,0.35);
+  border-top-left-radius: 22px;
+  border-top-right-radius: 22px;
+  z-index: 999;
+}
+
+/* 🔹 FEATURE-CARD LIKE BUTTON */
+.bottom-bar button {
+  flex: 1;
+  max-width: 70px;
+  height: 54px;
+  margin: 0 4px;
+
+  background: linear-gradient(145deg,#2563eb,#1e3a8a);
+  border: none;
+  border-radius: 16px;
+
+  color: #fff;
+  font-size: 20px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+
+  /* ✨ RAISED EFFECT */
+  box-shadow:
+    0 6px 14px rgba(0,0,0,0.35),
+    inset 0 1px 0 rgba(255,255,255,0.25);
+
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.bottom-bar button span {
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+/* 👆 PRESS EFFECT (feature card jaisa) */
+.bottom-bar button:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow:
+    0 3px 8px rgba(0,0,0,0.35),
+    inset 0 2px 6px rgba(0,0,0,0.35);
+}
+
+/* 🌟 OPTIONAL: ACTIVE TAB LOOK */
+.bottom-bar button.active {
+  background: linear-gradient(145deg,#38bdf8,#2563eb);
+  box-shadow:
+    0 8px 20px rgba(56,189,248,0.6),
+    inset 0 1px 0 rgba(255,255,255,0.35);
+}
+
+/* CONTENT BOTTOM GAP */
+body {
+  padding-bottom: 80px;
+}
+/* =========================
+   MIDDLE FAB BUTTON
+========================= */
+
+/* Bottom bar relative banaye */
+.bottom-bar {
+  position: fixed;
+}
+
+/* Middle button (auto select) */
+.bottom-bar button:nth-child(3) {
+  position: relative;
+  top: -26px;                /* 🔥 FAB upar uth jayega */
+  height: 64px;
+  width: 64px;
+  max-width: 64px;
+
+  border-radius: 50%;
+  font-size: 26px;
+
+  background: linear-gradient(145deg,#38bdf8,#2563eb,#1e40af);
+
+  box-shadow:
+    0 16px 35px rgba(56,189,248,0.65),
+    inset 0 2px 4px rgba(255,255,255,0.35);
+
+  z-index: 1000;
+}
+
+/* Text hide (sirf icon dikhe) */
+.bottom-bar button:nth-child(3) span {
+  display: none;
+}
+
+/* Tap animation (FAB feel) */
+.bottom-bar button:nth-child(3):active {
+  transform: translateY(-20px) scale(0.92);
+  box-shadow:
+    0 10px 20px rgba(0,0,0,0.45),
+    inset 0 3px 6px rgba(0,0,0,0.35);
+}
+
+/* 🔥 Soft pulse glow (optional but sexy) */
+.bottom-bar button:nth-child(3)::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: rgba(56,189,248,0.35);
+  filter: blur(14px);
+  z-index: -1;
+  animation: fabPulse 2.5s infinite;
+}
+
+@keyframes fabPulse {
+  0%   { opacity: 0.4; }
+  50%  { opacity: 0.8; }
+  100% { opacity: 0.4; }
+}
+
+.menu-box{
+  position: fixed;
+  bottom: 70px;        /* bottom bar ke upar */
+  right: 15px;
+  background: #0f172a;
+  border-radius: 12px;
+  padding: 8px;
+  display: none;
+  z-index: 9999;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+
+.menu-box button{
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: #fff;
+  padding: 12px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.menu-box button:hover{
+  background: #334155;
+  border-radius: 8px;
+}
+/* TOP SEARCH BOX */
+.top-emp-search input {
+  background: #ffffff;
+  color: #0f172a;          /* TEXT COLOR */
+  border: 1px solid #cbd5f5;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+}
+
+.top-emp-search input::placeholder {
+  color: #64748b;
+}
+
+/* DARK MODE SUPPORT */
+.dark .top-emp-search input {
+  background: #1e293b;
+  color: #e5e7eb;
+  border-color: #334155;
+}
+
+.dark .top-emp-search input::placeholder {
+  color: #94a3b8;
+}
+/* ===== TOP SEARCH (LIGHT THEME FIX) ===== */
+.top-emp-search{
+  position: absolute;
+  top: 60px;                 /* top bar ke niche */
+  right: 60px;
+  background: linear-gradient(135deg,#4338ca,#7c3aed);
+  padding: 10px;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  z-index: 9999;
+  display: none;
+}
+
+/* SEARCH INPUT */
+.top-emp-search input{
+  width: 240px;
+  padding: 10px 12px;
+  font-size: 15px;
+  border-radius: 8px;
+  border: none;
+  outline: none;
+
+  background: #ffffff;     /* ✅ white input */
+  color: #111827;          /* ✅ black text */
+}
+
+/* PLACEHOLDER */
+.top-emp-search input::placeholder{
+  color: #6b7280;
+}
+
+/* ===== FORCE SEARCH INPUT TEXT FIX ===== */
+#topSearchBox input,
+#globalEmpSearch{
+  background: #ffffff !important;
+  color: #111827 !important;
+  caret-color: #111827 !important;
+}
+
+#topSearchBox input::placeholder,
+#globalEmpSearch::placeholder{
+  color: #6b7280 !important;
+}
+
+.top-header{
+  background: linear-gradient(135deg,#1e3a8a,#2563eb,#1e40af);
+  color:#fff;
+  padding:16px;
+  border-radius:0 0 22px 22px;
+  box-shadow:0 8px 20px rgba(0,0,0,.25);
+}
+
+/* top row */
+.top-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+/* logo + title */
+.logo-title{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-weight:600;
+  font-size:16px;
+}
+
+/* icons */
+.top-actions{
+  display:flex;
+  gap:10px;
+}
+
+.icon-btn{
+  background:rgba(255,255,255,.15);
+  border:none;
+  color:#fff;
+  padding:8px 10px;
+  border-radius:10px;
+  font-size:18px;
+}
+
+/* welcome section */
+.welcome-text{
+  margin-top:14px;
+}
+
+.welcome-text h2{
+  margin:0;
+  font-size:22px;
+}
+
+.welcome-text p{
+  margin:4px 0 0;
+  opacity:.85;
+  font-size:14px;
+}
+
+/* date bar */
+.date-strip{
+  margin-top:14px;
+  background:rgba(255,255,255,.18);
+  padding:10px 12px;
+  border-radius:12px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.date-strip input{
+  border:none;
+  padding:6px 10px;
+  border-radius:8px;
+  font-size:14px;
+}
+.top-emp-search{
+  position: absolute;
+  top: 60px;
+  right: 12px;
+  background: #fff;
+  padding: 10px;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.15);
+  z-index: 999;
+}
+
+.top-emp-search input{
+  width: 220px;
+  padding: 8px 10px;
+  font-size: 14px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  outline: none;
+}
+
+/* 🔥 HRMS SERVICE – GALAXY 3D FLOATING */
+.logo-title .title {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 2px;
+
+  /* 🌈 Galaxy Gradient */
+  background: linear-gradient(
+    120deg,
+    #7f00ff,
+    #00c6ff,
+    #ff00cc,
+    #00ffcc,
+    #8a2be2
+  );
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  /* ✨ 3D Floating Glow */
+  text-shadow:
+    0 1px 0 #aaa,
+    0 2px 0 #999,
+    0 3px 0 #777,
+    0 6px 16px rgba(0,0,0,0.55),
+    0 0 20px rgba(0,255,255,0.6),
+    0 0 40px rgba(138,43,226,0.7);
+
+  transform: perspective(800px) translateZ(35px);
+  animation: galaxyMove 6s ease infinite;
+}
+
+/* 🌠 Galaxy color flow */
+@keyframes galaxyMove {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.logo-title .title {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 2px;
+
+  /* 🔆 High-contrast galaxy colors */
+  background: linear-gradient(
+    90deg,
+    #ffffff,
+    #7dd3fc,
+    #a78bfa,
+    #22d3ee,
+    #ffffff
+  );
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  /* ✨ Clear 3D glow (less blur, more clarity) */
+  text-shadow:
+    0 1px 0 #e5e7eb,
+    0 2px 0 #cbd5f5,
+    0 4px 10px rgba(0,0,0,0.35),
+    0 0 12px rgba(56,189,248,0.8);
+
+  animation: galaxyMove 5s ease infinite;
+}
+
+.welcome-text {
+  position: relative;
+  padding-bottom: 10px;
+  margin-bottom: 14px;   /* 👈 welcome aur date/time ke beech gap */
+  font-weight: 600;
+}
+
+/* 🔹 Thin line box */
+.welcome-text::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #38bdf8,
+    #a78bfa,
+    #38bdf8,
+    transparent
+  );
+  border-radius: 2px;
+}
+
+.date-time {
+  margin-top: 6px;   /* 👈 welcome ke baad breathing space */
+  font-size: 14px;
+  opacity: 0.9;
+}
+.logo-title .title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+
+  background: linear-gradient(
+    90deg,
+    #ffffff,
+    #c7d2fe,
+    #7dd3fc,
+    #a5f3fc,
+    #ffffff
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  text-shadow:
+    0 1px 0 rgba(255,255,255,0.9),
+    0 3px 6px rgba(0,0,0,0.35),
+    0 0 10px rgba(125,211,252,0.6);
+}
+.welcome-text {
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 14px;
+  margin-bottom: 6px;
+}
+
+.welcome-desc {
+  font-size: 14px;
+  opacity: 0.9;
+  margin-bottom: 14px;
+}
+.top-header .divider {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255,255,255,0.6),
+    transparent
+  );
+  margin: 10px 0 14px;
+}
+.date-time {
+  font-size: 13px;
+  opacity: 0.85;
+  letter-spacing: 0.4px;
+  margin-top: 6px;
+}
+/* 🧊 GLASS HEADER CARD */
+.top-header {
+  margin: 14px;
+  padding: 18px 18px 16px;
+  border-radius: 20px;
+
+  background: linear-gradient(
+    135deg,
+    rgba(25, 80, 200, 0.65),
+    rgba(15, 30, 120, 0.65)
+  );
+
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+
+  box-shadow:
+    0 18px 35px rgba(0,0,0,0.35),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+
+  color: #fff;
+}
+.title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 1px;
+
+  background: linear-gradient(
+    90deg,
+    #ffffff,
+    #9ddcff,
+    #ffffff
+  );
+
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  text-shadow:
+    0 2px 6px rgba(0,150,255,0.6),
+    0 8px 20px rgba(0,0,0,0.7);
+}
+.welcome-text {
+  margin-top: 14px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.welcome-desc {
+  margin-top: 4px;
+  font-size: 13px;
+  opacity: 0.92;
+}
+.divider {
+  height: 1px;
+  margin: 14px 0 10px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255,255,255,0.65),
+    transparent
+  );
+}
+.live-datetime {
+  font-size: 14px;
+  opacity: 0.95;
+  cursor: pointer;
+}
+.title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+
+  background: linear-gradient(
+    90deg,
+    #ffffff,
+    #c7ebff,
+    #ffffff
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  text-shadow:
+    0 2px 4px rgba(255,255,255,0.6),
+    0 6px 16px rgba(0,120,255,0.6),
+    0 14px 28px rgba(0,0,0,0.8);
+}
+.divider {
+  height: 1px;
+  margin: 14px 0 12px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255,255,255,0.4),
+    transparent
+  );
+  box-shadow: 0 0 6px rgba(255,255,255,0.35);
+}
+.live-datetime {
+  font-size: 14px;
+  opacity: 0.95;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 8px;
+  display: inline-block;
+}
+
+.live-datetime:active {
+  background: rgba(255,255,255,0.12);
+}
+
+.feature-card span {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.feature-card small {
+  font-size: 11px;
+  opacity: 0.85;
+  display: block;
+  margin-top: 6px;
+}
+#loginBox{
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;   /* 👈 यही missing tha */
+  align-items: center;
+  justify-content: center;
+}
+#loginBox input{
+  margin: 8px 0;     /* 👈 pehle zyada tha, ab tight */
+}
+
+#loginBox button{
+  margin-top: 10px;
+}
+
+#loginBox h3{
+  margin-bottom: 10px;
+}
+#loginBox input{
+  display: block;
+  margin: 6px auto;
+}
+.profile-section{
+  border:1px solid #e5e7eb;
+  border-radius:10px;
+  padding:12px;
+  margin-top:15px;
+  background:#f9fafb;
+}
+
+.profile-section h3{
+  margin:0 0 10px;
+  font-size:15px;
+}
+
+.profile-section .row{
+  display:flex;
+  flex-direction:column;
+  margin-bottom:8px;
+}
+
+.profile-section .readonly input{
+  background:#eef2f7;
+}
+
+</style>
+</head>
+
+<body>
+<!-- TOP APP BAR -->
+<div class="top-header">
+
+  <div class="top-row">
+    <div class="logo-title">
+      <span class="logo">📄</span>
+      <span class="title">HRMS SERVICE</span>
+    </div>
+
+    <div class="top-emp-search no-print" id="topSearchBox" style="display:none;">
+      <input
+        type="text"
+        id="globalEmpSearch"
+        placeholder="🔍 Search employee..."
+        oninput="filterAllByEmployee()"
+      >
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="searchBtn">🔍</button>
+      <button class="icon-btn" onclick="toggleMenu()">⋮</button>
+    </div>
+  </div>
+
+  <div class="welcome-text">Welcome 👋</div>
+  <div class="welcome-desc">
+    Manage attendance, payroll & employees from one dashboard
+  </div>
+
+  <div class="divider"></div>
+
+  <div id="liveDateTime" class="live-datetime" onclick="openHeaderDate()"></div>
+
+  <input type="date" id="headerDatePicker" style="display:none"
+         onchange="setHeaderDate(this.value)">
+</div>
+
+<!-- LOGIN BOX (NEW - SAFE) -->
+<div id="loginBox" style="padding:20px; background:#f1f5ff;">
+  <h3>LOGIN</h3>
+  <input id="loginUser" placeholder="User ID">
+  <input id="loginPass" type="password" placeholder="Password">
+  <button type="button" onclick="doLogin()">Login</button>
+</div>
+
+<div class="container">
+  <div class="card">
+<div id="app" style="display:none;">
+  
+<!-- DASHBOARD SUMMARY CARDS -->
+<div class="dash-cards">
+
+  <div class="dash-card present" onclick="openTodayDetail('P')">
+    <div class="dash-title">Today Present</div>
+    <div class="dash-value" id="dashPresent">0</div>
+  </div>
+
+  <div class="dash-card absent" onclick="openTodayDetail('A')">
+    <div class="dash-title">Today Absent</div>
+    <div class="dash-value" id="dashAbsent">0</div>
+  </div>
+
+  <div class="dash-card month" onclick="openMonthDetail()">
+    <div class="dash-title">Month P / A</div>
+    <div class="dash-value" id="dashMonth">0 / 0</div>
+  </div>
+
+ <!-- ✅ NEW TOTAL EMPLOYEE CARD -->
+  <div class="dash-card total" onclick="openEmployeeMaster()">
+    <div class="dash-title">Total Employees</div>
+    <div class="dash-value" id="dashTotal">0</div>
+  </div>
+
+</div>
+
+<div class="feature-grid"> 
+
+  <div class="feature-card" onclick="openSection('companySection')">
+  🏢
+  <span>Company</span>
+</div>
+
+  <div class="feature-card" onclick="openSection('empSection')">
+    👥
+    <span>Employee Master</span>
+  </div>
+
+  <div class="feature-card" onclick="openSection('attSection')">
+    🕒
+    <span>Daily Attendance</span>
+  </div>
+
+  <div class="feature-card" onclick="openSection('monthSummary')">
+    📊
+    <span>Monthly Summary</span>
+  </div>
+
+  <div class="feature-card" onclick="openSection('monthDetail')">
+    📄
+    <span>Monthly Attendance</span>
+  </div>
+
+<div class="feature-card" onclick="openSection('payrollSection')">
+  💰
+  <span>Payroll & Salary</span>
+  <small>EPF • ESIC • OT • Payslip</small>
+</div>
+
+</div>
+
+<div id="companySection" class="app-section" style="display:none">
+
+  <button onclick="backToDashboard()">⬅ Back</button>
+
+  <h4>🏢 Company Settings</h4>
+
+  <div class="company-card no-print">
+
+    <div class="company-grid">
+
+      <div class="company-title" id="companyTitle">COMPANY NAME</div>
+      <div class="att-date" id="dateTitle">DATE</div>
+
+      <div class="grid no-print">
+
+        <input id="companyInput" placeholder="Company Name" />
+
+        <select id="companySelect" onchange="switchCompany(this.value)">
+          <option value="">-- Select Company --</option>
+        </select>
+
+        <button onclick="saveHeader()">Add / Open</button>
+
+        <button onclick="renameCompany()" style="background:#f59e0b;">
+          Rename
+        </button>
+
+        <button onclick="deleteCompany()" style="background:#dc2626;">
+          Delete
+        </button>
+
+      </div>
+
+      <input type="date" id="dateInput" />
+
+    </div>
+  </div>
+
+  <div class="grid no-print" style="margin-top:10px;">
+    <button onclick="saveHeader()">Save</button>
+
+    <select id="pdfOrientation">
+      <option value="portrait">Portrait</option>
+      <option value="landscape">Landscape</option>
+    </select>
+  </div>
+
+</div>
+
+<div id="employeeProfile" class="profile-card" style="display:none">
+
+  <h3>Employee Profile</h3>
+
+  <!-- BASIC DETAILS -->
+  <h4>Basic Details</h4>
+  <div class="grid">
+
+    <label>
+      🆔 Employee ID
+      <input id="ep_empid" placeholder="Employee ID">
+    </label>
+
+    <label>
+      👤 Name
+      <input id="ep_name" placeholder="Employee Name">
+    </label>
+
+    <label>
+      👨 Father Name
+      <input id="ep_father" placeholder="Father Name">
+    </label>
+
+    <label>
+      💼 Designation
+      <input id="ep_designation" placeholder="Designation">
+    </label>
+
+    <label>
+      🏢 Department
+      <input id="ep_department" placeholder="Department">
+    </label>
+
+    <label>
+      📱 Mobile
+      <input id="ep_mobile" placeholder="Mobile Number">
+    </label>
+
+    <label>
+      📧 Email
+      <input id="ep_email" placeholder="Email Address">
+    </label>
+
+    <label>
+      🎂 Date of Birth
+      <input type="date" id="ep_dob">
+      <small>Employee ki janm tithi</small>
+    </label>
+
+    <label>
+      🏢 Date of Joining
+      <input type="date" id="ep_doj">
+      <small>Company join karne ki date</small>
+    </label>
+
+  </div>
+
+  <!-- SALARY & PAYROLL -->
+  <h4>Salary & Payroll</h4>
+  <div class="grid">
+
+<!-- PAY TYPE -->
+<div class="form-row">
+  <label>Pay Type</label>
+  <select id="ep_paytype">
+    <option value="">Select</option>
+    <option value="MONTHLY">Monthly</option>
+    <option value="DAILY">Daily</option>
+    <option value="HOURLY">Hourly</option>
+   <!-- ✅ NEW -->
+  <option value="SHIFT_8_4">Shift (8H + 4H OT)</option>
+  </select>
+</div>
+
+<!-- ===== SHIFT STRUCTURE ===== -->
+<div class="form-row">
+  <label>
+    <input type="checkbox" id="ep_shift_enabled">
+    ⏱ Fixed Shift System
+  </label>
+</div>
+
+<div id="shiftBox" style="display:none; padding-left:20px;">
+
+  <div class="form-row">
+    <label>Standard Shift (Hours)</label>
+    <input id="ep_shift_standard" type="number" value="8" min="1">
+  </div>
+
+  <div class="form-row">
+    <label>Extended Shift (Hours)</label>
+    <input id="ep_shift_extended" type="number" value="4" min="0">
+  </div>
+
+  <div class="form-row">
+    <label>
+      <input type="checkbox" id="ep_extended_same_rate" checked>
+      Extended hours paid at same rate
+    </label>
+  </div>
+
+  <div class="form-row">
+    <label>
+      <input type="checkbox" id="ep_ot_enabled">
+      Extra OT allowed beyond shift
+    </label>
+  </div>
+
+  <div id="otBox" style="display:none; padding-left:20px;">
+    <div class="form-row">
+      <label>OT Multiplier</label>
+      <select id="ep_ot_multiplier">
+        <option value="1">1x (Same)</option>
+        <option value="1.5">1.5x</option>
+        <option value="2">2x</option>
+      </select>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================= -->
+<!-- PR / PH PAYMENT CONFIGURATION -->
+<!-- ============================= -->
+
+<div class="card-box">
+
+  <h3>Paid Rest / Paid Holiday Settings</h3>
+
+  <!-- ===== PAID REST (PR) ===== -->
+  <div class="toggle-block">
+    <label>
+      <input type="checkbox" id="ep_pr_enabled">
+      Enable Paid Rest (PR)
+    </label>
+
+    <div class="sub-config" id="pr_config" style="display:none;">
+
+      <label>PR Paid Hours:</label>
+      <select id="ep_pr_hours">
+        <option value="8">8 Hours</option>
+        <option value="12">12 Hours</option>
+      </select>
+
+      <label style="margin-top:8px;">
+        <input type="checkbox" id="ep_pr_double">
+        If works on PR → Pay Double
+      </label>
+
+      <small>Unchecked = Single Rate</small>
+
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ===== PAID HOLIDAY (PH) ===== -->
+  <div class="toggle-block">
+    <label>
+      <input type="checkbox" id="ep_ph_enabled">
+      Enable Paid Holiday (PH)
+    </label>
+
+    <div class="sub-config" id="ph_config" style="display:none;">
+
+      <label>PH Paid Hours:</label>
+      <select id="ep_ph_hours">
+        <option value="8">8 Hours</option>
+        <option value="12">12 Hours</option>
+      </select>
+
+      <label style="margin-top:8px;">
+        <input type="checkbox" id="ep_ph_double">
+        If works on PH → Pay Double
+      </label>
+
+      <small>Unchecked = Single Rate</small>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- RATE -->
+<div class="form-row">
+  <label>Rate</label>
+  <input id="ep_rate" type="number" placeholder="Salary / Day / Hour">
+</div>
+
+    <label>
+      💰 Monthly Wage
+      <input id="ep_monthly" placeholder="Monthly Salary">
+    </label>
+
+    <label>
+      📅 Daily Wage
+      <input id="ep_daily" placeholder="Per Day Wage">
+    </label>
+
+    <label>
+      ⏱ Per Hour Wage
+      <input id="ep_hourly" placeholder="Hourly Wage">
+    </label>
+
+    <label>
+      ⏰ OT Per Hour
+      <input id="ep_ot" placeholder="Overtime Rate">
+    </label>
+<label>
+  <input type="checkbox" id="ep_ot_double">
+  OT Double Rate
+</label>
+
+    <label>
+      🛌 Rest Days / Month
+      <input id="ep_rest" placeholder="e.g. 4 / 2">
+    </label>
+
+  </div>
+
+<!-- ===== ADVANCE / OTHER DEDUCTIONS ===== -->
+<div class="form-row">
+  <label>
+    <input type="checkbox" id="ep_deduction_enabled">
+    💸 Advance / Other Deductions Applicable
+  </label>
+</div>
+
+<div id="deductionBox" style="display:none; padding-left:20px;">
+
+  <!-- ADVANCE -->
+  <h4>Advance</h4>
+
+  <div class="form-row">
+    <label>Outstanding Advance Amount</label>
+    <input id="ep_adv_balance" type="number" placeholder="e.g. 5000">
+  </div>
+
+  <div class="form-row">
+    <label>Monthly Recovery Amount</label>
+    <input id="ep_adv_monthly" type="number" placeholder="e.g. 1000">
+  </div>
+
+  <div class="form-row">
+    <label>
+      <input type="checkbox" id="ep_adv_auto">
+      Auto deduct every payroll
+    </label>
+  </div>
+
+  <hr>
+
+  <!-- OTHER DEDUCTION -->
+  <h4>Other Deduction</h4>
+
+  <div class="form-row">
+    <label>Deduction Type</label>
+    <select id="ep_other_type">
+      <option value="">Select</option>
+      <option value="FIXED">Fixed Amount</option>
+      <option value="PERCENT">Percentage of Basic</option>
+    </select>
+  </div>
+
+  <div class="form-row">
+    <label>Deduction Value</label>
+    <input id="ep_other_value" type="number" placeholder="Amount / %">
+  </div>
+
+  <div class="form-row">
+    <label>
+      <input type="checkbox" id="ep_other_once">
+      One-time deduction only
+    </label>
+  </div>
+
+</div>
+
+<!-- ===== INCREMENT SECTION ===== -->
+<div class="profile-section">
+  <h3>📈 Increment</h3>
+
+  <label>
+    <input type="checkbox" id="incrementEnabled">
+    Increment applicable
+  </label>
+
+  <div class="row">
+    <label>Increment Type</label>
+    <select id="incrementType">
+      <option value="">Select</option>
+      <option value="FIXED">Fixed Amount (₹)</option>
+      <option value="PERCENT">Percentage (%)</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <label>Increment Value</label>
+    <input type="number" id="incrementValue">
+  </div>
+
+  <div class="row">
+    <label>Increment Cycle</label>
+    <select id="incrementCycle">
+      <option value="YEARLY">Yearly</option>
+      <option value="HALF_YEARLY">Half Yearly</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <label>Apply Month</label>
+    <select id="incrementMonth">
+      <option value="APR">April</option>
+      <option value="OCT">October</option>
+    </select>
+  </div>
+
+  <div class="row readonly">
+    <label>Last Increment Applied</label>
+    <input type="date" id="lastIncrementDate" readonly>
+  </div>
+</div>
+
+<!-- ===== BONUS SECTION ===== -->
+<div class="profile-section">
+  <h3>🎁 Bonus</h3>
+
+  <label>
+    <input type="checkbox" id="bonusEnabled">
+    Bonus applicable
+  </label>
+
+  <div class="row">
+    <label>Bonus per Present (₹)</label>
+    <input type="number" id="bonusPerP" placeholder="e.g. 50">
+  </div>
+
+  <div class="row readonly">
+    <label>Accrued Bonus (Auto)</label>
+    <input type="number" id="bonusAccrued" readonly>
+  </div>
+</div>
+
+<!-- ===== LEAVE SECTION ===== -->
+<div class="profile-section">
+  <h3>🌿 Leave</h3>
+
+  <label>
+    <input type="checkbox" id="leaveEnabled">
+    Leave benefit applicable
+  </label>
+
+  <div class="row">
+    <label>Leave per Present</label>
+    <input type="number" step="0.01" id="leavePerP" placeholder="e.g. 0.05">
+  </div>
+
+  <div class="row readonly">
+    <label>Leave Balance (Auto)</label>
+    <input type="number" id="leaveBalance" readonly>
+  </div>
+</div>
+
+  <!-- BANK & STATUTORY -->
+  <h4>Bank & Statutory</h4>
+  <div class="grid">
+
+    <label>
+      🏦 Bank Account
+      <input id="ep_bank" placeholder="Bank Account Number">
+    </label>
+
+    <label>
+      🔢 IFSC Code
+      <input id="ep_ifsc" placeholder="IFSC Code">
+    </label>
+
+    <label>
+      🧾 UAN Number
+      <input id="ep_uan" placeholder="UAN">
+    </label>
+
+<label>
+  <input type="checkbox" id="ep_epf_enabled">
+  EPF Applicable
+</label>
+<input id="ep_epf" placeholder="EPF Number" disabled>
+
+<label>
+  <input type="checkbox" id="ep_esic_enabled">
+  ESIC Applicable
+</label>
+<input id="ep_esic" placeholder="ESIC Number" disabled>
+
+    <label>
+      🧾 EPF Number
+      <input id="ep_epf" placeholder="EPF">
+    </label>
+
+    <label>
+      🧾 ESIC Number
+      <input id="ep_esic" placeholder="ESIC">
+    </label>
+
+  </div>
+
+  <!-- DOCUMENTS -->
+  <h4>Documents</h4>
+
+<div class="grid doc-grid">
+
+  <!-- PHOTO -->
+  <div class="doc-box">
+    <label>📸 Employee Photo <span class="req">*</span></label>
+    <input type="file" accept="image/*"
+      onchange="handleDocUpload(this,'photo')">
+    <div class="doc-preview" id="preview_photo"></div>
+    <button onclick="downloadDoc('photo')">⬇ Download</button>
+  </div>
+
+  <!-- AADHAAR FRONT -->
+  <div class="doc-box">
+    <label>🆔 Aadhaar Front <span class="req">*</span></label>
+    <input type="file" accept="image/*,.pdf"
+      onchange="handleDocUpload(this,'aadhaar_front')">
+    <div class="doc-preview" id="preview_aadhaar_front"></div>
+    <button onclick="downloadDoc('aadhaar_front')">⬇ Download</button>
+  </div>
+
+  <!-- AADHAAR BACK -->
+  <div class="doc-box">
+    <label>🆔 Aadhaar Back <span class="req">*</span></label>
+    <input type="file" accept="image/*,.pdf"
+      onchange="handleDocUpload(this,'aadhaar_back')">
+    <div class="doc-preview" id="preview_aadhaar_back"></div>
+    <button onclick="downloadDoc('aadhaar_back')">⬇ Download</button>
+  </div>
+
+  <!-- BANK -->
+  <div class="doc-box">
+    <label>🏦 Bank Passbook / Cheque <span class="req">*</span></label>
+    <input type="file" accept="image/*,.pdf"
+      onchange="handleDocUpload(this,'bank')">
+    <div class="doc-preview" id="preview_bank"></div>
+    <button onclick="downloadDoc('bank')">⬇ Download</button>
+  </div>
+
+<!-- PAN CARD -->
+<div class="doc-box">
+  <label>🪪 PAN Card <span class="req">*</span></label>
+  <input type="file" onchange="handleDocUpload(this,'pan')">
+  <button onclick="downloadDoc('pan')">⬇ Download</button>
+  <div id="preview_pan"></div>
+</div>
+
+<!-- EDUCATION -->
+<div class="doc-box">
+  <label>🎓 Education Certificate</label>
+  <input type="file" onchange="handleDocUpload(this,'education')">
+  <button onclick="downloadDoc('education')">⬇ Download</button>
+  <div id="preview_education"></div>
+</div>
+
+<!-- EXPERIENCE -->
+<div class="doc-box">
+  <label>🏭 Experience Letter</label>
+  <input type="file" onchange="handleDocUpload(this,'experience')">
+  <button onclick="downloadDoc('experience')">⬇ Download</button>
+  <div id="preview_experience"></div>
+</div>
+
+<!-- APPOINTMENT -->
+<div class="doc-box">
+  <label>📄 Appointment Letter</label>
+  <input type="file" onchange="handleDocUpload(this,'appointment')">
+  <button onclick="downloadDoc('appointment')">⬇ Download</button>
+  <div id="preview_appointment"></div>
+</div>
+
+<!-- PF -->
+<div class="doc-box">
+  <label>🧾 PF / UAN Document</label>
+  <input type="file" onchange="handleDocUpload(this,'pf')">
+  <button onclick="downloadDoc('pf')">⬇ Download</button>
+  <div id="preview_pf"></div>
+</div>
+
+<!-- ESIC -->
+<div class="doc-box">
+  <label>🏥 ESIC Card</label>
+  <input type="file" onchange="handleDocUpload(this,'esic')">
+  <button onclick="downloadDoc('esic')">⬇ Download</button>
+  <div id="preview_esic"></div>
+</div>
+
+</div>
+  <div style="margin-top:15px;">
+    <button onclick="saveEmployeeProfile()">💾 Save</button>
+    <button onclick="closeEmployeeProfile()">❌ Close</button>
+  </div>
+
+</div>
+
+<div id="empSection" class="app-section" style="display:none">
+
+  <button onclick="backToDashboard()">⬅ Back</button>
+
+  <!-- MAIN MASTER WRAPPER -->
+  <div id="masterWrapper">
+
+    <h3 class="no-print">EMPLOYEE MASTER</h3>
+
+    <div class="grid no-print">
+      <input id="mName" placeholder="Name" />
+      <input id="mDes" placeholder="Designation" />
+      <input id="mRef" placeholder="Reference" />
+      <button onclick="addMaster()">Add</button>
+      <button onclick="updateMaster()" id="updateMasterBtn" style="display:none; background:#059669;">Update</button>
+      <button onclick="cancelMasterEdit()" id="cancelMasterBtn" style="display:none; background:#dc2626;">Cancel</button>
+    </div>
+
+    <!-- Employee Master List -->
+    <div id="masterTableWrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Designation</th>
+            <th>Reference</th>
+            <th class="no-print">Edit</th>
+            <th class="no-print">Delete</th>
+          </tr>
+        </thead>
+        <tbody id="masterList"></tbody>
+      </table>
+    </div>
+
+    <hr class="no-print" />
+  </div>
+</div>
+
+<div id="attSection" class="app-section" style="display:none">
+  <button onclick="backToDashboard()">⬅ Back</button>
+<!-- SECTION TITLE -->
+<h3 class="no-print">DAILY ATTENDANCE</h3>
+
+<div class="bulk-actions no-print">
+  <button onclick="applyShiftToAll('8-20')">8AM–8PM</button>
+  <button onclick="applyShiftToAll('20-8')">8PM–8AM</button>
+  <button onclick="applyShiftToAll('9-19')">9AM–7PM</button>
+  <button onclick="applyShiftToAll('8-16')">8AM–4PM</button>
+  <button onclick="applyShiftToAll('6-14')">6AM–2PM</button>
+</div>
+<!-- SHIFT LOCK BUTTON -->
+<div class="no-print" style="margin:10px 0;">
+  <button id="lockBtn" onclick="toggleShiftLock()">🔒 Lock Attendance</button>
+  <span id="lockStatus" style="margin-left:10px;font-weight:bold;"></span>
+</div>
+<!-- 🔥 ONE CLICK ATTENDANCE (YAHI ADD HOTA HAI) -->
+<div class="bulk-actions no-print">
+  <button onclick="markAllStatus('P')" class="bulk-btn present">
+    ✔ All Present
+  </button>
+
+  <button onclick="markAllStatus('A')" class="bulk-btn absent">
+    ✖ All Absent
+  </button>
+
+  <button onclick="markAllStatus('H')" class="bulk-btn holiday">
+    🏖 All Holiday
+  </button>
+</div>
+
+<!-- QUICK STATUS (INDIVIDUAL EMPLOYEE) -->
+<div class="status-buttons no-print">
+  <button style="background:#16a34a;" onclick="setStatusQuick('P')">P</button>
+  <button style="background:#dc2626;" onclick="setStatusQuick('A')">A</button>
+  <button style="background:#2563eb;" onclick="setStatusQuick('R')">R</button>
+  <button style="background:#facc15; color:#000;" onclick="setStatusQuick('H')">H</button>
+  <button style="background:#059669;" onclick="setStatusQuick('PR')">PR</button>
+  <button style="background:#ca8a04; color:#000;" onclick="setStatusQuick('PH')">PH</button>
+</div>
+
+<!-- ATTENDANCE ENTRY FORM -->
+<div class="grid no-print">
+  <select id="emp"></select>
+  <input type="time" id="in1" />
+  <input type="time" id="out1" />
+  <input type="time" id="in2" />
+  <input type="time" id="out2" />
+
+  <select id="status">
+    <option value="P">P</option>
+    <option value="A">A</option>
+    <option value="R">R</option>
+    <option value="H">H</option>
+    <option value="PR">PR</option>
+    <option value="PH">PH</option>
+  </select>
+
+  <button onclick="addAttendance()">Add / Update</button>
+</div>
+
+<!-- ATTENDANCE TABLE -->
+<table>
+  <thead>
+    <tr>
+      <th>SN</th>
+      <th>Name</th>
+      <th>Desig</th>
+      <th>Ref</th>
+      <th>In1</th>
+      <th>Out1</th>
+      <th>In2</th>
+      <th>Out2</th>
+      <th>Total</th>
+      <th>Status</th>
+      <th class="no-print">Edit</th>
+      <th class="no-print">Del</th>
+    </tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<br />
+<button class="no-print" onclick="downloadPDF()">Download PDF</button>
+</div>
+
+<div id="monthSummary" class="app-section" style="display:none">
+  <button onclick="backToDashboard()">⬅ Back</button>
+<!-- ================= MONTHLY SUMMARY ================= -->
+<div class="card no-print" style="margin-top:20px;">
+  <h3 style="text-align:center;">MONTHLY SUMMARY</h3>
+
+  <div class="grid">
+    <select id="msEmp"></select>
+    <input type="month" id="msMonth">
+    <button onclick="renderMonthlySummary()">Show Summary</button>
+    <button onclick="downloadMonthlyPDF()">Download Monthly PDF</button>
+  </div>
+
+  <div id="msHeader" style="font-weight:900; text-align:center; margin:10px 0;"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Status</th>
+        <th>Count</th>
+      </tr>
+    </thead>
+    <tbody id="msBody"></tbody>
+  </table>
+</div>
+</div>
+
+<div id="monthDetail" class="app-section" style="display:none">
+  <button onclick="backToDashboard()">⬅ Back</button>
+<!-- WORKER MONTHLY DETAIL -->
+<div class="card no-print" style="margin-top:20px;">
+  <h3 style="text-align:center;">MONTHLY ATTENDANCE DETAILS</h3>
+
+  <div class="grid">
+    <input type="month" id="wdMonth">
+    <button onclick="renderWorkerMonthlyDetail()">Show Details</button>
+    <button onclick="downloadPDF_FINAL()">DOWNLOAD PDF</button>
+  </div>
+
+  <div id="wdHeader" style="font-weight:900; text-align:center; margin:10px 0;"></div>
+
+  <table id="wdTable">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Status</th>
+        <th>In 1</th>
+        <th>Out 1</th>
+        <th>In 2</th>
+        <th>Out 2</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody id="wdBody"></tbody>
+  </table>
+</div>
+</div>
+
+<div id="dashModal" style="
+display:none;
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+background:rgba(0,0,0,.5);
+z-index:9999;
+">
+
+  <div style="
+  background:#fff;
+  width:95%;
+  max-width:600px;
+  margin:40px auto;
+  padding:15px;
+  border-radius:12px;
+  max-height:80vh;
+  overflow:auto;
+  ">
+
+    <h3 id="dashModalTitle"></h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Designation</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="dashModalBody"></tbody>
+    </table>
+
+    <br>
+    <button onclick="closeDashModal()">Close</button>
+  </div>
+</div>
+
+
+<!-- Monthly PDF Area -->
+<div id="monthlyPdfArea" style="display:none; background:#fff; padding:10px;">
+  <h2 id="mpCompany" style="text-align:center;"></h2>
+  <h3 id="mpEmp" style="text-align:center;"></h3>
+  <h4 id="mpMonth" style="text-align:center;"></h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Status</th>
+        <th>Count</th>
+      </tr>
+    </thead>
+    <tbody id="mpBody"></tbody>
+  </table>
+</div>
+<!-- PDF Area -->
+<div id="pdfArea">
+  <div class="company-title" id="pdfCompany"></div>
+  <div class="att-date" id="pdfDate"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="pdf-sn">SN</th>
+        <th class="pdf-name">Name</th>
+        <th class="pdf-des">Desig</th>
+        <th class="pdf-ref">Ref</th>
+        <th class="pdf-time">In1</th>
+        <th class="pdf-time">Out1</th>
+        <th class="pdf-time">In2</th>
+        <th class="pdf-time">Out2</th>
+        <th class="pdf-total">Total</th>
+        <th class="pdf-status">St</th>
+      </tr>
+    </thead>
+    <tbody id="pdfBody"></tbody>
+  </table>
+
+  <!-- Summary Table -->
+  <table id="pdfSummary"></table>
+
+  <!-- Pie Chart container -->
+  <div id="pdfPieChartContainer">
+    <canvas id="pdfPieChart" width="250" height="250"></canvas>
+  </div>
+</div>
+
+<!-- PAYROLL & SALARY SECTION -->
+<div id="payrollSection" class="section" style="display:none;">
+
+  <h3>Payroll & Salary</h3>
+
+  <div class="form-row">
+    <label>Employee</label>
+    <select id="pay_emp"></select>
+  </div>
+
+  <div class="form-row">
+    <label>Month</label>
+    <input type="month" id="pay_month">
+  </div>
+
+  <div class="form-row">
+    <button onclick="calculatePayroll()">Calculate Salary</button>
+    <button onclick="printPayslip()">Download Payslip</button>
+  </div>
+
+  <div id="payrollResult" class="result-box"></div>
+
+</div>
+<!-- BOTTOM NAV BAR -->
+<div class="bottom-bar no-print">
+  <button onclick="goDashboard()">🏠<span>Home</span></button>
+  <button onclick="openCompany()">🏢<span>Company</span></button>
+  <button onclick="openAttendance()">🕒<span>Attendance</span></button>
+  <button onclick="openEmployees()">👥<span>Employees</span></button>
+  <button onclick="toggleMenu()">⋮<span>More</span></button>
+</div>
+
+<!-- GLOBAL TOGGLE MENU -->
+<div id="menuBox" class="menu-box">
+  <button onclick="manualBackup(); toggleMenu()">Backup</button>
+  <button onclick="openEmployeeProfile(); toggleMenu()">Employee Profile</button>
+  <button onclick="doLogout(); toggleMenu()">Logout</button>
+</div>
+
+<script>
+let CURRENT_DATE = localStorage.getItem("date")
+  || new Date().toISOString().slice(0,10);
+  // 🔐 Current logged-in user info
+let currentUserRole = null;   // "admin" | "staff"
+let currentUsername = null;
+let employeeProfiles = JSON.parse(localStorage.getItem("employeeProfiles") || "{}");
+let ACTIVE_EMP_KEY = null;
+  let menuTimer;
+  let masters = [];
+  let attendance = [];
+  let editIndex = -1;
+  let masterEditIndex = -1;
+
+  const emp = document.getElementById("emp"),
+    in1 = document.getElementById("in1"),
+    out1 = document.getElementById("out1"),
+    in2 = document.getElementById("in2"),
+    out2 = document.getElementById("out2"),
+    status = document.getElementById("status"),
+    tbody = document.getElementById("tbody"),
+    pdfBody = document.getElementById("pdfBody"),
+    masterList = document.getElementById("masterList"),
+    companyInput = document.getElementById("companyInput"),
+    dateInput = document.getElementById("dateInput"),
+    companyTitle = document.getElementById("companyTitle"),
+    dateTitle = document.getElementById("dateTitle"),
+    pdfCompany = document.getElementById("pdfCompany"),
+    pdfDate = document.getElementById("pdfDate"),
+    pdfSummary = document.getElementById("pdfSummary"),
+    pdfPieChartCanvas = document.getElementById("pdfPieChart"),
+    updateMasterBtn = document.getElementById("updateMasterBtn"),
+    cancelMasterBtn = document.getElementById("cancelMasterBtn"),
+    mName = document.getElementById("mName"),
+    mDes = document.getElementById("mDes"),
+    mRef = document.getElementById("mRef");
+
+  let pieChart = null;
+ 
+  function saveHeader() {
+  const companyName = companyInput.value.trim();
+  if (!companyName) return alert("Company name required");
+
+  // 🔐 SET ACTIVE COMPANY (MOST IMPORTANT)
+  setCompanySession(companyName);
+
+  // optional: display ke liye
+  localStorage.setItem("company", companyName);
+
+  loadCompanyList();
+  loadAll();
+}
+
+  function addMaster() {
+  if (!mName.value.trim()) return alert("Name required");
+
+  // ✅ 1️⃣ UID generate karo (ONE TIME)
+  const empUid = "EMP_" + Date.now();
+
+  // ✅ 2️⃣ UID master record me save karo
+  masters.push({
+    uid: empUid,     // 🔴 NEW (important)
+    n: mName.value,
+    d: mDes.value,
+    r: mRef.value
+  });
+
+  // 🔹 COMPANY WISE SAVE
+  saveCompanyData("masters", masters);
+
+  mName.value = mDes.value = mRef.value = "";
+  loadMasters();
+}
+
+  function editMaster(i) {
+    const m = masters[i];
+    mName.value = m.n;
+    mDes.value = m.d;
+    mRef.value = m.r;
+    masterEditIndex = i;
+    updateMasterBtn.style.display = "inline-block";
+    cancelMasterBtn.style.display = "inline-block";
+  }
+
+  function updateMaster() {
+  if (masterEditIndex === -1) return;
+  if (!mName.value.trim()) return alert("Name required");
+
+  const old = masters[masterEditIndex]; // 🔐 old record
+
+  masters[masterEditIndex] = {
+    ...old,               // 🔴 UID SAFE
+    n: mName.value,
+    d: mDes.value,
+    r: mRef.value
+  };
+
+  // 🔹 COMPANY WISE SAVE
+  saveCompanyData("masters", masters);
+
+  masterEditIndex = -1;
+  mName.value = mDes.value = mRef.value = "";
+  updateMasterBtn.style.display = "none";
+  cancelMasterBtn.style.display = "none";
+
+  loadMasters();
+}
+
+  function cancelMasterEdit() {
+    masterEditIndex = -1;
+    mName.value = mDes.value = mRef.value = "";
+    updateMasterBtn.style.display = "none";
+    cancelMasterBtn.style.display = "none";
+  }
+
+  function deleteMaster(index) {
+
+  // 🔐 ROLE CHECK
+  if (currentUserRole !== "admin") {
+    alert("Only Admin can delete employee");
+    return;
+  }
+
+  // 🔐 Company session check
+  const company = getCompanySession();
+  if (!company) return;
+
+  const emp = masters[index];
+  if (!emp) return;
+
+  // ⚠️ CONFIRMATION ALERT (MOST IMPORTANT)
+  const ok = confirm(
+    `⚠️ DELETE CONFIRMATION ⚠️\n\n` +
+    `Employee Name: ${emp.n}\n\n` +
+    `Is employee ka master record DELETE ho jayega.\n` +
+    `Aaj ki attendance bhi remove ho jayegi.\n\n` +
+    `⚠️ Ye action UNDO nahi ho sakta.\n\n` +
+    `DELETE karna hai?`
+  );
+
+  if (!ok) return; // ❌ cancel → kuch nahi hoga
+
+  const empName = emp.n;
+
+  // ===== REMOVE FROM MASTER =====
+  masters.splice(index, 1);
+  saveCompanyData("masters", masters);
+
+  // ===== REMOVE ATTENDANCE (current date only) =====
+  attendance = attendance.filter(a => a.n !== empName);
+
+  const attKey = `att_${company}_${dateInput.value}`;
+  localStorage.setItem(attKey, JSON.stringify(attendance));
+
+  // ===== UI REFRESH =====
+  loadMasters();
+  loadMasterList();
+  render();
+
+  alert("✅ Employee successfully deleted");
+}
+
+  function loadMasters() {
+    emp.innerHTML = "";
+    masters.forEach((m, i) => {
+      emp.innerHTML += `<option value="${i}">${m.n}</option>`;
+    });
+    loadMasterList();
+  }
+
+  function loadMasterList() {
+  masterList.innerHTML = "";
+
+  masters.forEach((m, i) => {
+    masterList.innerHTML += `
+      <tr>
+        <!-- NAME (clickable) -->
+        <td 
+          onclick="openProfileFromMaster(${i})"
+          style="cursor:pointer;color:#2563eb;font-weight:600;"
+          title="View Employee Profile"
+        >
+          ${m.n}
+        </td>
+
+        <td>${m.d}</td>
+        <td>${m.r || ""}</td>
+
+        <!-- ACTIONS -->
+        <td class="no-print">
+          <button class="edit action" onclick="editMaster(${i})">
+            ✏️ Edit
+          </button>
+
+          <button class="action" onclick="openProfileFromMaster(${i})">
+            👤 Profile
+          </button>
+        </td>
+
+        <td class="no-print">
+          <button class="del action" onclick="deleteMaster(${i})">
+            🗑 Delete
+          </button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+  function toMin(t) {
+    if (!t) return null;
+    let [a, b] = t.split(":").map(Number);
+    return a * 60 + b;
+  }
+  function diff(a, b) {
+    if (a == null || b == null) return 0;
+    return b >= a ? b - a : 1440 - a + b;
+  }
+  function f12(t) {
+    if (!t) return "";
+    let [h, m] = t.split(":").map(Number);
+    let ap = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return h + ":" + String(m).padStart(2, "0") + " " + ap;
+  }
+const SHIFTS = {
+  "8-20": { in: "08:00", out: "20:00" },
+  "20-8": { in: "20:00", out: "08:00" },
+  "9-19": { in: "09:00", out: "19:00" },
+  "8-16": { in: "08:00", out: "16:00" },
+  "6-14": { in: "06:00", out: "14:00" }
+};
+
+function applyShiftToAll(shiftKey) {
+  if (!SHIFTS[shiftKey]) return;
+
+  attendance = attendance.map(a => {
+    const i1 = SHIFTS[shiftKey].in;
+    const o1 = SHIFTS[shiftKey].out;
+
+    const tot = diff(toMin(i1), toMin(o1));
+    const h = Math.floor(tot / 60);
+    const m = tot % 60;
+
+    return {
+      ...a,
+      i1: f12(i1),
+      o1: f12(o1),
+      i2: "",
+      o2: "",
+      t: `${h}h ${m}m`,
+      s: "P"
+    };
+  });
+
+  const company = getCompanySession();
+  localStorage.setItem(
+    `att_${company}_${dateInput.value}`,
+    JSON.stringify(attendance)
+  );
+
+  render();
+  updateDashboardSummary();
+}
+
+// ===== STATUS CYCLE HELPER (UTILITY) =====
+function getNextStatus(s) {
+  const order = ["P", "A", "R"];
+  const i = order.indexOf(s);
+  return order[(i + 1) % order.length];
+}
+
+  function addAttendance() {
+    if (isShiftLocked()) {
+  alert("Is date ki attendance LOCKED hai");
+  return;
+}
+    let e = masters[emp.value] || {};
+    let any = in1.value || out1.value || in2.value || out2.value;
+    let st = any ? "P" : status.value;
+
+    // Accept new statuses too (PR, PH)
+    if (!any) st = status.value;
+
+    let tot = any
+      ? diff(toMin(in1.value), toMin(out1.value)) + diff(toMin(in2.value), toMin(out2.value))
+      : 0;
+    let h = Math.floor(tot / 60),
+      m = tot % 60;
+
+    let obj = {
+  uid: e.uid,     // ⭐ PRIMARY KEY (logic ke liye)
+  n: e.n,         // display ke liye
+  d: e.d,         // designation
+  r: e.r,         // role
+
+  i1: f12(in1.value),
+  o1: f12(out1.value),
+  i2: f12(in2.value),
+  o2: f12(out2.value),
+
+  t: tot ? `${h}h ${m}m` : "",
+
+  s: st           // status: P / PH / PR / A / R
+};
+
+// ===== EMPLOYEE + DATE STRICT LOCK (FINAL) =====
+const existingIndex = attendance.findIndex(a => a.n === obj.n);
+
+if (existingIndex !== -1 && editIndex === -1) {
+  alert("Is employee ki attendance is date par pehle se saved hai");
+  return;
+}
+
+    editIndex > -1 ? (attendance[editIndex] = obj) : attendance.push(obj);
+    editIndex = -1;
+    const company = getCompanySession();
+localStorage.setItem(
+  `att_${company}_${dateInput.value}`,
+  JSON.stringify(attendance)
+);
+    render();
+    updateDashboardSummary();   // 👈 ADD THIS
+    clearInputs();
+  }
+
+  function clearInputs() {
+    in1.value = out1.value = in2.value = out2.value = "";
+    status.value = "P";
+  }
+
+  function render() {
+  tbody.innerHTML = "";
+  attendance.forEach((x, i) => {
+    tbody.innerHTML += `
+      <tr onclick="toggleRowStatus(${i})" style="cursor:pointer">
+        <td>${i + 1}</td>
+        <td>${x.n}</td>
+        <td>${x.d}</td>
+        <td>${x.r}</td>
+        <td>${x.i1}</td>
+        <td>${x.o1}</td>
+        <td>${x.i2}</td>
+        <td>${x.o2}</td>
+        <td>${x.t}</td>
+        <td>
+          <span class="status-box status-${x.s}">
+            ${x.s}
+          </span>
+        </td>
+        <td class="no-print">
+          <button onclick="event.stopPropagation();editRow(${i})">Edit</button>
+        </td>
+        <td class="no-print">
+          <button onclick="event.stopPropagation();delRow(${i})">Del</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function updateDashboardSummary() {
+
+  // 🔐 Safety checks (MOST IMPORTANT)
+  if (typeof getCompanySession !== "function") return;
+  if (!document.getElementById("dashPresent")) return;
+
+  const company = getCompanySession();
+  if (!company) return;
+
+  const dateInput = document.getElementById("dateInput");
+  if (!dateInput || !dateInput.value) return;
+
+  const today = dateInput.value;
+  const month = today.slice(0, 7);
+
+  let todayP = 0;
+  let todayA = 0;
+  let monthP = 0;
+  let monthA = 0;
+
+  // 🔹 TODAY
+  const todayKey = `att_${company}_${today}`;
+  const todayData = JSON.parse(localStorage.getItem(todayKey)) || [];
+
+  todayData.forEach(a => {
+    if (["P", "PR", "PH"].includes(a.s)) todayP++;
+    if (a.s === "A") todayA++;
+  });
+
+  // 🔹 MONTH
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith(`att_${company}_`) && key.includes(month)) {
+      const data = JSON.parse(localStorage.getItem(key)) || [];
+      data.forEach(a => {
+        if (["P", "PR", "PH"].includes(a.s)) monthP++;
+        if (a.s === "A") monthA++;
+      });
+    }
+  }
+
+  document.getElementById("dashPresent").innerText = todayP;
+  document.getElementById("dashAbsent").innerText = todayA;
+  document.getElementById("dashMonth").innerText = `${monthP} / ${monthA}`;
+  document.getElementById("dashTotal").innerText =
+  masters ? masters.length : 0;
+}
+
+  function editRow(i) {
+    let x = attendance[i];
+    emp.value = masters.findIndex((m) => m.n === x.n);
+    in1.value = to24h(x.i1);
+    out1.value = to24h(x.o1);
+    in2.value = to24h(x.i2);
+    out2.value = to24h(x.o2);
+    status.value = x.s;
+    editIndex = i;
+  }
+
+  function to24h(t12) {
+    if (!t12) return "";
+    let [time, meridian] = t12.split(" ");
+    let [h, m] = time.split(":").map(Number);
+    if (meridian === "PM" && h !== 12) h += 12;
+    if (meridian === "AM" && h === 12) h = 0;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  function delRow(i) {
+  const ok = confirm("Kya aap is attendance ko delete karna chahte hain?");
+  if (!ok) return;
+
+  attendance.splice(i, 1);
+  const company = getCompanySession();
+localStorage.setItem(
+  `att_${company}_${dateInput.value}`,
+  JSON.stringify(attendance)
+);
+  render();
+}
+
+  function loadAll() {
+
+  // 🔥 ADD THIS AT VERY TOP
+  if (dateInput) {
+    dateInput.value = CURRENT_DATE;   // 🔑 sync date
+  }
+
+  // 🔐 VERY IMPORTANT
+  loadEmployeeProfiles();
+
+  const company = getCompanySession();
+  if (!company) return;
+
+  companyTitle.innerText = company;
+
+  // 🔥 CHANGE THIS LINE SLIGHTLY
+  dateTitle.innerText = "DATE : " + CURRENT_DATE;
+
+  pdfCompany.innerText = companyTitle.innerText;
+  pdfDate.innerText = dateTitle.innerText;
+
+  // ===== COMPANY WISE MASTER =====
+  masters = getCompanyData("masters") || [];
+  loadMasters();
+  loadMonthlyEmp();
+
+  // ===== ATTENDANCE =====
+  const attKey = `att_${company}_${CURRENT_DATE}`;
+  attendance = JSON.parse(localStorage.getItem(attKey)) || [];
+
+  render();
+  updateDashboardSummary();
+}
+
+dateInput.addEventListener("change", () => {
+  CURRENT_DATE = dateInput.value;
+  localStorage.setItem("date", CURRENT_DATE);
+  loadAll();
+});
+
+  // Quick status set buttons
+  function setStatusQuick(st) {
+    status.value = st;
+  }
+
+  // Helper to generate summary (designation-wise with new statuses PR and PH)
+  function getSummary() {
+    const summary = {};
+    attendance.forEach(({ d, s }) => {
+      if (!d) return;
+      if (!summary[d]) summary[d] = { P: 0, A: 0, R: 0, H: 0, PR: 0, PH: 0, total: 0 };
+      if (summary[d][s] === undefined) summary[d][s] = 0;
+      summary[d][s] = (summary[d][s] || 0) + 1;
+      summary[d].total++;
+    });
+    return summary;
+  }
+
+  // Render Summary Table for PDF & update Pie Chart
+  function renderPDFSummaryAndChart() {
+    const summary = getSummary();
+
+    // Build summary table HTML with totals
+    let html = `
+      <thead>
+        <tr>
+          <th>Designation</th>
+          <th>Present (P)</th>
+          <th>Absent (A)</th>
+          <th>Rest (R)</th>
+          <th>Holiday (H)</th>
+          <th>Paid Rest (PR)</th>
+          <th>Paid Holiday (PH)</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+    `;
+
+    let totalP = 0, totalA = 0, totalR = 0, totalH = 0, totalPR = 0, totalPH = 0, grandTotal = 0;
+    for (const desig in summary) {
+      const s = summary[desig];
+      html += `<tr>
+          <td>${desig}</td>
+          <td>${s.P || 0}</td>
+          <td>${s.A || 0}</td>
+          <td>${s.R || 0}</td>
+          <td>${s.H || 0}</td>
+          <td>${s.PR || 0}</td>
+          <td>${s.PH || 0}</td>
+          <td>${s.total || 0}</td>
+        </tr>`;
+      totalP += s.P || 0;
+      totalA += s.A || 0;
+      totalR += s.R || 0;
+      totalH += s.H || 0;
+      totalPR += s.PR || 0;
+      totalPH += s.PH || 0;
+      grandTotal += s.total || 0;
+    }
+    // Add totals row
+    html += `<tr style="font-weight:bold; background:#eee;">
+        <td>Total</td>
+        <td>${totalP}</td>
+        <td>${totalA}</td>
+        <td>${totalR}</td>
+        <td>${totalH}</td>
+        <td>${totalPR}</td>
+        <td>${totalPH}</td>
+        <td>${grandTotal}</td>
+      </tr>
+      </tbody>
+    `;
+
+    pdfSummary.innerHTML = html;
+
+    // Prepare Pie Chart data (Present, Absent, Rest, Holiday, Paid Rest, Paid Holiday)
+    const pieData = {
+      labels: ["Present", "Absent", "Rest", "Holiday", "Paid Rest", "Paid Holiday"],
+      datasets: [{
+        data: [totalP, totalA, totalR, totalH, totalPR, totalPH],
+        backgroundColor: ["#16a34a", "#dc2626", "#2563eb", "#facc15", "#059669", "#ca8a04"],
+        hoverOffset: 20
+      }]
+    };
+
+    // Destroy old chart if exists
+    if (pieChart) pieChart.destroy();
+
+    // Create new pie chart
+    pieChart = new Chart(pdfPieChartCanvas, {
+      type: "pie",
+      data: pieData,
+      options: {
+        plugins: {
+          legend: { position: "bottom" },
+          tooltip: { enabled: true }
+        }
+      }
+    });
+  }
+
+  async function downloadPDF() {
+    // Update PDF tables content before generating PDF
+    pdfBody.innerHTML = "";
+    attendance.forEach((x, i) => {
+      pdfBody.innerHTML += `
+      <tr>
+        <td class="pdf-sn">${i + 1}</td>
+        <td class="pdf-name">${x.n}</td>
+        <td class="pdf-des">${x.d}</td>
+        <td class="pdf-ref">${x.r}</td>
+        <td class="pdf-time">${x.i1}</td>
+        <td class="pdf-time">${x.o1}</td>
+        <td class="pdf-time">${x.i2}</td>
+        <td class="pdf-time">${x.o2}</td>
+        <td class="pdf-total">${x.t}</td>
+        <td class="pdf-status"><span class="status-box status-${x.s}">${x.s}</span></td>
+      </tr>`;
+    });
+
+    renderPDFSummaryAndChart();
+
+    // Make pdfArea visible for capturing
+    const pdfArea = document.getElementById("pdfArea");
+    pdfArea.style.display = "block";
+
+    // Wait a tick to let chart render fully
+    await new Promise(r => setTimeout(r, 500));
+
+    // Convert pie chart canvas to dataURL and insert as image replacing canvas
+    const pieChartImage = pdfPieChartCanvas.toDataURL("image/png");
+    const pieChartContainer = document.getElementById("pdfPieChartContainer");
+    pieChartContainer.innerHTML = `<img src="${pieChartImage}" style="width:250px;height:250px;display:block;margin:auto;" />`;
+
+    // Generate PDF
+    const orient = document.getElementById("pdfOrientation").value;
+    await html2pdf()
+      .set({
+        margin: 5,
+        filename: "Attendance_" + dateInput.value + ".pdf",
+        jsPDF: { unit: "mm", format: "a4", orientation: orient },
+        html2canvas: { scale: 2, scrollY: 0 }
+      })
+      .from(pdfArea)
+      .save();
+
+    // Restore the canvas for next time
+    pieChartContainer.innerHTML = `<canvas id="pdfPieChart" width="250" height="250"></canvas>`;
+    pieChart = new Chart(document.getElementById("pdfPieChart"), pieChart.data, pieChart.options);
+
+    pdfArea.style.display = "none";
+  }
+
+  // Save date on change and reload data
+  dateInput.addEventListener("change", () => {
+  localStorage.setItem("date", dateInput.value);
+  loadAll(); // bas
+});
+// ================= MONTHLY SUMMARY (FINAL – NO DUPLICATE) =================
+
+// Monthly Summary ke liye employee dropdown bharna
+function loadMonthlyEmp() {
+  const msEmp = document.getElementById("msEmp");
+  msEmp.innerHTML = "";
+  masters.forEach(m => {
+    msEmp.innerHTML += `<option value="${m.n}">${m.n}</option>`;
+  });
+}
+loadMonthlyEmp(); // Page load pe call karen
+
+// Monthly summary render karne wala function
+function renderMonthlySummary() {
+
+  // ===== SAFETY RESET =====
+  document.getElementById("msBody").innerHTML = "";
+
+  let empName = document.getElementById("msEmp").value;
+
+// 🔍 GLOBAL SEARCH OVERRIDE
+if (ACTIVE_EMP) {
+  const match = masters.find(m =>
+    m.n.toLowerCase().includes(ACTIVE_EMP)
+  );
+  if (match) empName = match.n;
+}
+  const month = document.getElementById("msMonth").value;
+  if (!month) return alert("Kripya month select karein");
+
+  // Status counts initialize karo
+  const counts = { P: 0, A: 0, R: 0, H: 0, PR: 0, PH: 0 };
+
+  // localStorage me se selected month ke attendance data ko count karo
+  const company = getCompanySession();
+const monthlyData = getMonthlyAttendance(company, month);
+
+monthlyData.forEach(a => {
+  if (a.n === empName) {
+    counts[a.s] = (counts[a.s] || 0) + 1;
+  }
+});
+
+  // Header update karo
+  const msHeader = document.getElementById("msHeader");
+  const empDesig = masters.find(m => m.n === empName)?.d || "";
+  msHeader.innerText = `${empName} | ${empDesig} | ${month}`;
+
+  // Table me data set karo
+  const msBody = document.getElementById("msBody");
+  msBody.innerHTML = "";
+  for (const status in counts) {
+    msBody.innerHTML += `<tr><td>${status}</td><td>${counts[status]}</td></tr>`;
+  }
+}
+
+// Monthly summary ka PDF download karne wala function
+async function downloadMonthlyPDF() {
+  const empName = document.getElementById("msEmp").value;
+  const month = document.getElementById("msMonth").value;
+  if (!month) return alert("Kripya month select karein");
+
+  // PDF headers set karo
+  document.getElementById("mpCompany").innerText = localStorage.getItem("company") || "COMPANY";
+  document.getElementById("mpEmp").innerText = empName;
+  document.getElementById("mpMonth").innerText = "Month: " + month;
+
+  // Monthly summary table ka body copy karo PDF table me
+  document.getElementById("mpBody").innerHTML = document.getElementById("msBody").innerHTML;
+
+  // PDF area visible karo
+  const area = document.getElementById("monthlyPdfArea");
+  area.style.display = "block";
+
+  // UI update ke liye thoda wait karo
+  await new Promise(r => setTimeout(r, 700));
+
+  // PDF generate karo
+  await html2pdf().set({
+    margin: 10,
+    filename: `Monthly_Summary_${empName}_${month}.pdf`,
+    jsPDF: { unit: "mm", format: "a4" },
+    html2canvas: { scale: 2, scrollY: 0 }
+  }).from(area).save();
+
+  // PDF area wapas hide kar do
+  area.style.display = "none";
+}
+// ================================
+// COMPANY WISE MONTHLY ATT DATA
+// ================================
+function getMonthlyAttendance(company, month) {
+  let all = [];
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+
+    if (
+      key.startsWith(`att_${company}_`) &&
+      key.includes(month)
+    ) {
+      const data = JSON.parse(localStorage.getItem(key)) || [];
+      all = all.concat(data);
+    }
+  }
+  return all;
+}
+// ===== LOGIN USERS (SAFE) =====
+const users = [
+  { user: "admin1", pass: "1234", role: "admin", company: "ABC LTD" },
+  { user: "staff1", pass: "1111", role: "staff", company: "ABC LTD" },
+
+  { user: "admin2", pass: "1234", role: "admin", company: "XYZ LTD" },
+  { user: "staff2", pass: "1111", role: "staff", company: "XYZ LTD" }
+];
+
+function doLogin() {
+  const u = loginUser.value.trim();
+  const p = loginPass.value.trim();
+
+  const user = users.find(x => x.user === u && x.pass === p);
+  if (!user) {
+    alert("Wrong ID or Password");
+    return;
+  }
+
+  // 🔐 Save session
+  currentUserRole = user.role;
+  currentUsername = user.user;
+  setCompanySession(user.company);
+
+  // UI switch
+  loginBox.style.display = "none";
+  document.getElementById("app").style.display = "block";
+
+  loadCompanyList();
+  loadAll();
+  applyRoleRestrictions();   // ⭐ IMPORTANT
+
+  autoBackup("login");
+}
+function doLogout() {
+  autoBackup("logout");
+
+  // 🔴 clear session
+  clearCompanySession();
+  currentUserRole = null;
+  currentUsername = null;
+
+  document.getElementById("app").style.display = "none";
+  document.getElementById("loginBox").style.display = "block";
+
+  loginUser.value = "";
+  loginPass.value = "";
+}
+
+// ================= AUTO BACKUP SYSTEM =================
+
+// Collect all localStorage data safely
+function getFullBackupData() {
+  const data = {};
+  for (let key in localStorage) {
+    if (localStorage.hasOwnProperty(key)) {
+      data[key] = localStorage.getItem(key);
+    }
+  }
+  return {
+    app: "Attendance System",
+    date: new Date().toISOString(),
+    data
+  };
+}
+
+// Auto download JSON backup
+function autoBackup(trigger = "auto") {
+  const today = new Date().toISOString().slice(0, 10);
+  const last = localStorage.getItem("lastBackupDate");
+
+  // same day duplicate backup avoid
+  if (last === today && trigger === "auto") return;
+
+  const backupData = getFullBackupData();
+  const blob = new Blob(
+    [JSON.stringify(backupData, null, 2)],
+    { type: "application/json" }
+  );
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Attendance_Backup_${today}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  localStorage.setItem("lastBackupDate", today);
+  console.log("✅ Auto Backup Done:", trigger);
+}
+function manualBackup() {
+  const backupData = getFullBackupData();
+  const blob = new Blob(
+    [JSON.stringify(backupData, null, 2)],
+    { type: "application/json" }
+  );
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Attendance_Backup_Manual_${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  alert("Backup safalta se create ho gaya hai!");
+  console.log("Manual backup ho gaya");
+}
+function toggleMenu(){
+  const box = document.getElementById("menuBox");
+
+  if(box.style.display === "block"){
+    box.style.display = "none";
+    clearTimeout(menuTimer);
+    return;
+  }
+
+  box.style.display = "block";
+
+  clearTimeout(menuTimer);
+  menuTimer = setTimeout(() => {
+    box.style.display = "none";
+  }, 2500); // 2.5 second me auto close
+}
+/* ===============================
+   COMPANY SESSION & DATA WRAPPER
+   (STEP 1 – ADD ONLY)
+================================ */
+
+function setCompanySession(companyName) {
+  localStorage.setItem("ACTIVE_COMPANY", companyName);
+}
+
+function getCompanySession() {
+  return localStorage.getItem("ACTIVE_COMPANY");
+}
+
+function clearCompanySession() {
+  localStorage.removeItem("ACTIVE_COMPANY");
+}
+
+function getCompanyData(key) {
+  const company = getCompanySession();
+  if (!company) return null;
+
+  const all = JSON.parse(localStorage.getItem("COMPANY_DATA")) || {};
+  return all[company]?.[key] || [];
+}
+
+function saveCompanyData(key, data) {
+  const company = getCompanySession();
+  if (!company) return;
+
+  const all = JSON.parse(localStorage.getItem("COMPANY_DATA")) || {};
+  if (!all[company]) all[company] = {};
+
+  all[company][key] = data;
+  localStorage.setItem("COMPANY_DATA", JSON.stringify(all));
+}
+function loadCompanyList() {
+  const sel = document.getElementById("companySelect");
+  if (!sel) return;
+
+  sel.innerHTML = `<option value="">-- Select Company --</option>`;
+
+  const all = JSON.parse(localStorage.getItem("COMPANY_DATA")) || {};
+  Object.keys(all).forEach(c => {
+    sel.innerHTML += `<option value="${c}">${c}</option>`;
+  });
+// ===== RESET MONTHLY SUMMARY ON COMPANY LOAD (SAFE) =====
+  const msBody = document.getElementById("msBody");
+  const msHeader = document.getElementById("msHeader");
+
+  if (msBody) msBody.innerHTML = "";
+  if (msHeader) msHeader.innerText = "MONTHLY SUMMARY";
+
+  // active company auto select
+  const active = getCompanySession();
+  if (active) sel.value = active;
+}
+function switchCompany(company) {
+  if (!company) return;
+
+  setCompanySession(company);
+  companyInput.value = company;
+
+  loadAll();            // masters + attendance
+  loadMonthlyEmp();     // 🔹 NEW: employee dropdown reload
+
+  // 🔹 NEW: monthly summary reset
+  document.getElementById("msBody").innerHTML = "";
+  document.getElementById("msHeader").innerText = "MONTHLY SUMMARY";
+}
+loadCompanyList();
+function renameCompany() {
+  const oldName = getCompanySession();
+  if (!oldName) return alert("Koi company select nahi hai");
+
+  const newName = prompt("New company name likhiye:", oldName);
+  if (!newName || newName === oldName) return;
+
+  const all = JSON.parse(localStorage.getItem("COMPANY_DATA")) || {};
+  if (!all[oldName]) return alert("Company data nahi mila");
+
+  // rename key
+  all[newName] = all[oldName];
+  delete all[oldName];
+
+  localStorage.setItem("COMPANY_DATA", JSON.stringify(all));
+
+  // attendance keys rename
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k.startsWith(`att_${oldName}_`)) {
+      const v = localStorage.getItem(k);
+      const newKey = k.replace(`att_${oldName}_`, `att_${newName}_`);
+      localStorage.setItem(newKey, v);
+      localStorage.removeItem(k);
+    }
+  }
+
+  setCompanySession(newName);
+  loadCompanyList();
+  loadAll();
+
+  alert("Company rename ho gayi");
+}
+function deleteCompany() {
+  const company = getCompanySession();
+  if (!company) return alert("Koi company select nahi hai");
+
+  const ok = confirm(
+    `"${company}" ko permanently delete karna chahte hain?\n\nAttendance + Master sab delete ho jayega!`
+  );
+  if (!ok) return;
+
+  const all = JSON.parse(localStorage.getItem("COMPANY_DATA")) || {};
+  delete all[company];
+  localStorage.setItem("COMPANY_DATA", JSON.stringify(all));
+
+  // attendance delete
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k.startsWith(`att_${company}_`)) {
+      localStorage.removeItem(k);
+    }
+  }
+
+  clearCompanySession();
+  loadCompanyList();
+  loadAll();
+
+  alert("Company delete ho gayi");
+}
+function applyRoleRestrictions() {
+
+  const adminOnlyIds = [
+    "deleteCompanyBtn",
+    "renameCompanyBtn",
+    "addMasterBtn",
+    "deleteMasterBtn"
+  ];
+
+  adminOnlyIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    if (currentUserRole !== "admin") {
+      el.disabled = true;
+      el.style.opacity = "0.5";
+      el.style.pointerEvents = "none";
+    } else {
+      el.disabled = false;
+      el.style.opacity = "1";
+      el.style.pointerEvents = "auto";
+    }
+  });
+
+  console.log("🔐 Role Applied:", currentUserRole);
+}
+
+function renderWorkerMonthlyDetail() {
+  const company = getCompanySession();
+  if (!company) {
+    alert("Company select nahi hai");
+    return;
+  }
+
+  const month = document.getElementById("wdMonth").value;
+  if (!month) {
+    alert("Kripya month select karein");
+    return;
+  }
+
+  let empName = "";
+
+  // 🔐 ROLE BASE LOGIC
+  if (currentUserRole === "admin" || currentUserRole === "staff") {
+    // admin / staff kisi bhi employee ka dekh sakta hai
+    empName = document.getElementById("msEmp")?.value;
+  } else {
+    // 🔒 worker → sirf apna data
+    const emp = masters.find(m => m.n === currentUsername || m.r === currentUsername);
+    empName = emp ? emp.n : "";
+  }
+// 🔍 GLOBAL EMPLOYEE SEARCH OVERRIDE
+if (ACTIVE_EMP) {
+  const match = masters.find(m =>
+    m.n.toLowerCase().includes(ACTIVE_EMP)
+  );
+  if (match) empName = match.n;
+}
+  if (!empName) {
+    alert("Employee identify nahi ho pa raha");
+    return;
+  }
+
+  const rows = getWorkerMonthlyDetails(company, empName, month);
+
+  const wdHeader = document.getElementById("wdHeader");
+  const wdBody = document.getElementById("wdBody");
+
+  wdBody.innerHTML = "";
+
+  if (rows.length === 0) {
+    wdHeader.innerText = `${empName} | ${month} (No records)`;
+    return;
+  }
+
+  wdHeader.innerText = `${empName} | ${month}`;
+
+  rows.forEach(r => {
+    wdBody.innerHTML += `
+      <tr>
+        <td>${r.date}</td>
+        <td>${r.status}</td>
+        <td>${r.in1}</td>
+        <td>${r.out1}</td>
+        <td>${r.in2}</td>
+        <td>${r.out2}</td>
+        <td>${r.total}</td>
+      </tr>
+    `;
+  });
+}
+
+function getMonthlyAttendance(company, month) {
+  let result = [];
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+
+    if (key.startsWith(`att_${company}_`) && key.includes(month)) {
+      const date = key.replace(`att_${company}_`, "");
+      const dayData = JSON.parse(localStorage.getItem(key)) || [];
+
+      dayData.forEach(e => {
+        result.push({
+          ...e,
+          d: date
+        });
+      });
+    }
+  }
+
+  return result;
+}
+
+function getWorkerMonthlyDetails(company, empName, month) {
+  let rows = [];
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+
+    // company + month match
+    if (key.startsWith(`att_${company}_`) && key.includes(month)) {
+      const date = key.replace(`att_${company}_`, "");
+      const dayData = JSON.parse(localStorage.getItem(key)) || [];
+
+      const emp = dayData.find(e => e.n === empName);
+      if (emp) {
+        rows.push({
+          date: date,
+          status: emp.s || "",
+          in1: emp.i1 || "",
+          out1: emp.o1 || "",
+          in2: emp.i2 || "",
+          out2: emp.o2 || "",
+          total: emp.t || ""
+        });
+      }
+    }
+  }
+
+  // date wise sort
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  return rows;
+}
+function downloadPDF_FINAL() {
+
+  const table = document.getElementById("wdTable");
+  if (!table || table.rows.length <= 1) {
+    alert("No data available for PDF");
+    return;
+  }
+
+  const headerText = document.getElementById("wdHeader").innerText;
+
+  // 🔹 New Window
+  const win = window.open("", "", "width=900,height=650");
+
+  win.document.write(`
+    <html>
+    <head>
+      <title>Monthly Attendance</title>
+      <style>
+        body {
+          font-family: Arial;
+          padding: 10px;
+        }
+        h3 {
+          text-align: center;
+          margin-bottom: 10px;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 12px;
+        }
+        th, td {
+          border: 1px solid #000;
+          padding: 4px;
+          text-align: center;
+        }
+        .P  { background:#2ecc71; color:#fff; font-weight:bold; }
+        .A  { background:#e74c3c; color:#fff; font-weight:bold; }
+        .R  { background:#3498db; color:#fff; font-weight:bold; }
+        .H  { background:#f1c40f; color:#000; font-weight:bold; }
+        .PR { background:#27ae60; color:#fff; font-weight:bold; }
+        .PH { background:#d4ac0d; color:#000; font-weight:bold; }
+      </style>
+    </head>
+    <body>
+      <h3>${headerText}</h3>
+      <table>
+        ${buildPDFTableHTML()}
+      </table>
+      <script>
+        window.onload = function(){
+          window.print();
+        }
+      <\/script>
+    </body>
+    </html>
+  `);
+
+  win.document.close();
+}
+function buildPDFTableHTML() {
+  const table = document.getElementById("wdTable");
+  let html = "";
+
+  for (let r = 0; r < table.rows.length; r++) {
+    html += "<tr>";
+
+    for (let c = 0; c < table.rows[r].cells.length; c++) {
+      const cell = table.rows[r].cells[c];
+      let text = cell.innerText || "";
+
+      // Status column (2nd column)
+      if (c === 1) {
+        html += `<td class="${text}">${text}</td>`;
+      } else {
+        html += `<td>${text}</td>`;
+      }
+    }
+
+    html += "</tr>";
+  }
+
+  return html;
+}
+function getActiveEmpKey(){
+  if (!ACTIVE_EMP_KEY) return null;
+  return "EMP_DOC_" + String(ACTIVE_EMP_KEY);
+}
+
+function openTodayDetail(type) {
+
+  const company = getCompanySession();
+  if (!company) return;
+
+  const date = dateInput.value;
+  const data = JSON.parse(localStorage.getItem(`att_${company}_${date}`)) || [];
+
+  const body = document.getElementById("dashModalBody");
+  const title = document.getElementById("dashModalTitle");
+
+  body.innerHTML = "";
+
+  title.innerText =
+    type === "P"
+      ? "Today Present Employees"
+      : "Today Absent Employees";
+
+  data.forEach(a => {
+    const isPresent = ["P","PR","PH"].includes(a.s);
+
+    if (
+      (type === "P" && isPresent) ||
+      (type === "A" && a.s === "A")
+    ) {
+      body.innerHTML += `
+        <tr>
+          <td>${a.n}</td>
+          <td>${a.d}</td>
+          <td>${a.s}</td>
+        </tr>
+      `;
+    }
+  });
+
+  document.getElementById("dashModal").style.display = "block";
+}
+function openMonthDetail() {
+
+  const company = getCompanySession();
+  if (!company) return;
+
+  const month = dateInput.value.slice(0,7);
+  const rows = getMonthlyAttendance(company, month);
+
+  const counts = { P:0,A:0,R:0,H:0,PR:0,PH:0 };
+
+  rows.forEach(r => {
+    counts[r.s] = (counts[r.s] || 0) + 1;
+  });
+
+  const body = document.getElementById("dashModalBody");
+  const title = document.getElementById("dashModalTitle");
+
+  title.innerText = `Monthly Summary (${month})`;
+  body.innerHTML = "";
+
+  for (let s in counts) {
+    body.innerHTML += `
+      <tr>
+        <td colspan="2">${s}</td>
+        <td>${counts[s]}</td>
+      </tr>
+    `;
+  }
+
+  document.getElementById("dashModal").style.display = "block";
+}
+function closeDashModal() {
+  document.getElementById("dashModal").style.display = "none";
+}
+function markAllStatus(status) {
+
+  const company = getCompanySession();
+  if (!company) return;
+
+  if (!masters || masters.length === 0) {
+    alert("Employee master empty hai");
+    return;
+  }
+
+  if (!confirm(`Mark ALL employees as ${status}?`)) return;
+
+  masters.forEach(m => {
+
+    let att = attendance.find(a => a.n === m.n);
+
+    if (!att) {
+      attendance.push({
+        id: m.id || m.n,
+        n: m.n,
+        d: m.d,
+        r: m.r || "",
+        i1: "",
+        o1: "",
+        i2: "",
+        o2: "",
+        t: "",
+        s: status
+      });
+    } else {
+      att.s = status;
+    }
+  });
+
+  localStorage.setItem(
+    `att_${company}_${dateInput.value}`,
+    JSON.stringify(attendance)
+  );
+
+  render();
+  updateDashboardSummary();
+}
+function toggleRowStatus(index) {
+  if (!attendance[index]) return;
+
+  // 🔐 ROLE SAFETY (optional – staff/admin only)
+  if (currentUserRole === "worker") return;
+
+  attendance[index].s = getNextStatus(attendance[index].s);
+
+  // 🔹 SAVE COMPANY + DATE WISE
+  const company = getCompanySession();
+  localStorage.setItem(
+    `att_${company}_${dateInput.value}`,
+    JSON.stringify(attendance)
+  );
+
+  render();
+  updateDashboardSummary();
+}
+function getLockKey() {
+  const company = getCompanySession();
+  const date = dateInput.value;
+  return `lock_${company}_${date}`;
+}
+
+function isShiftLocked() {
+  return localStorage.getItem(getLockKey()) === "true";
+}
+function toggleShiftLock() {
+  if (!dateInput.value) {
+    alert("Pehle date select kijiye");
+    return;
+  }
+
+  if (isShiftLocked()) {
+    if (!confirm("Attendance unlock karna hai?")) return;
+    localStorage.removeItem(getLockKey());
+  } else {
+    if (!confirm("Is date ki attendance FINAL lock karna hai?")) return;
+    localStorage.setItem(getLockKey(), "true");
+  }
+
+  updateLockUI();
+}
+function updateLockUI() {
+  const btn = document.getElementById("lockBtn");
+  const status = document.getElementById("lockStatus");
+
+  if (isShiftLocked()) {
+    btn.textContent = "🔓 Unlock Attendance";
+    status.textContent = "🔒 Attendance Locked";
+    status.style.color = "red";
+  } else {
+    btn.textContent = "🔒 Lock Attendance";
+    status.textContent = "🟢 Attendance Open";
+    status.style.color = "green";
+  }
+}
+function openSection(id) {
+
+  // hide all app sections
+  document.querySelectorAll(".app-section").forEach(s => {
+    s.style.display = "none";
+  });
+
+  // hide dashboard (safe)
+  const dash = document.getElementById("dashboard");
+  if (dash) dash.style.display = "none";
+
+  // show required section (safe)
+  const target = document.getElementById(id);
+  if (!target) {
+    alert("Section ID not found: " + id);
+    return;
+  }
+
+  target.style.display = "block";
+}
+
+function backToDashboard() {
+
+  document.querySelectorAll(".app-section").forEach(s => {
+    s.style.display = "none";
+  });
+
+  const dash = document.getElementById("dashboard");
+  if (dash) dash.style.display = "block";
+}
+
+// ===== GLOBAL SEARCH STATE =====
+let ACTIVE_EMP = "";
+
+// ===== GLOBAL SEARCH HANDLER (SAFE) =====
+function filterAllByEmployee() {
+
+  const input = document.getElementById("globalEmpSearch");
+  if (!input) return; // 🔒 login page safe
+
+  ACTIVE_EMP = input.value.toLowerCase().trim();
+
+  // 👇 ye tabhi call honge jab section exist kare
+  if (document.getElementById("masterList")) {
+    filterMasterList();
+  }
+
+  if (document.getElementById("tbody")) {
+    filterAttendanceList();
+  }
+}
+function filterMasterList() {
+  const table = document.getElementById("masterList");
+  if (!table) return; // 🔒 login safe
+
+  const rows = table.querySelectorAll("tr");
+
+  rows.forEach(row => {
+    const nameCell = row.children[0];
+    if (!nameCell) return;
+
+    const name = nameCell.innerText.toLowerCase();
+    row.style.display = name.includes(ACTIVE_EMP) ? "" : "none";
+  });
+}
+function filterAttendanceList() {
+  const tbody = document.getElementById("tbody");
+  if (!tbody) return; // 🔒 login safe
+
+  const rows = tbody.querySelectorAll("tr");
+
+  rows.forEach(row => {
+    const nameCell = row.children[1];
+    if (!nameCell) return;
+
+    const name = nameCell.innerText.toLowerCase();
+    row.style.display = name.includes(ACTIVE_EMP) ? "" : "none";
+  });
+}
+
+function $(id){
+  return document.getElementById(id);
+}
+
+function openProfileFromMaster(index){
+
+  if (!masters || !masters[index]) return;
+
+  const m = masters[index];
+
+  // 🔐 UID mandatory
+  if (!m.uid) {
+    alert("Employee UID missing");
+    return;
+  }
+
+  // 🔥 STEP 1: SET ACTIVE KEY FIRST (MOST IMPORTANT)
+  ACTIVE_EMP_KEY = m.uid;
+
+  // 🔥 STEP 2: CLEAR OLD DOCUMENT PREVIEWS
+  clearAllDocPreviews();
+
+  // 🔥 STEP 3: LOAD PROFILES (COMPANY WISE)
+  loadEmployeeProfiles();
+
+  const p = employeeProfiles[ACTIVE_EMP_KEY] || {};
+
+  /* ===== BASIC ===== */
+  if ($("ep_empid")) $("ep_empid").value = p.empId || "";
+  if ($("ep_name")) $("ep_name").value = m.n || p.name || "";
+  if ($("ep_father")) $("ep_father").value = p.father || "";
+  if ($("ep_designation")) $("ep_designation").value = p.designation || m.d || "";
+  if ($("ep_department")) $("ep_department").value = p.department || "";
+  if ($("ep_mobile")) $("ep_mobile").value = p.mobile || "";
+  if ($("ep_email")) $("ep_email").value = p.email || "";
+  if ($("ep_dob")) $("ep_dob").value = p.dob || "";
+  if ($("ep_doj")) $("ep_doj").value = p.doj || "";
+
+  /* ===== SALARY ===== */
+  if ($("ep_paytype")) $("ep_paytype").value = p.payType || "";
+  if ($("ep_rate")) $("ep_rate").value = p.rate || "";
+  if ($("ep_monthly")) $("ep_monthly").value = p.monthlyWage || "";
+  if ($("ep_daily")) $("ep_daily").value = p.dailyWage || "";
+  if ($("ep_hourly")) $("ep_hourly").value = p.hourlyWage || "";
+  if ($("ep_ot")) $("ep_ot").value = p.otWage || "";
+  if ($("ep_rest")) $("ep_rest").value = p.restDays || "";
+
+  /* ===== BANK & STATUTORY ===== */
+  if ($("ep_bank")) $("ep_bank").value = p.bank || "";
+  if ($("ep_ifsc")) $("ep_ifsc").value = p.ifsc || "";
+  if ($("ep_uan")) $("ep_uan").value = p.uan || "";
+
+  /* ===== EPF / ESIC CHECKBOXES (🔥 VERY IMPORTANT) ===== */
+  if ($("ep_epf_enabled")) {
+    $("ep_epf_enabled").checked = !!p.epfEnabled;
+  }
+  if ($("ep_epf")) {
+    $("ep_epf").disabled = !p.epfEnabled;
+    $("ep_epf").value = p.epf || "";
+  }
+
+  if ($("ep_esic_enabled")) {
+    $("ep_esic_enabled").checked = !!p.esicEnabled;
+  }
+  if ($("ep_esic")) {
+    $("ep_esic").disabled = !p.esicEnabled;
+    $("ep_esic").value = p.esic || "";
+  }
+
+/* ===== SHIFT STRUCTURE ===== */
+  const shift = p.shift || {};
+
+  if (window.ep_shift_enabled) {
+    ep_shift_enabled.checked = !!shift.enabled;
+  }
+
+  if (window.ep_shift_standard) {
+    ep_shift_standard.value = shift.standard ?? 8;
+  }
+
+  if (window.ep_shift_extended) {
+    ep_shift_extended.value = shift.extended ?? 0;
+  }
+
+  if (window.ep_extended_same_rate) {
+    ep_extended_same_rate.checked = shift.sameRate ?? true;
+  }
+
+  if (window.ep_ot_enabled) {
+    ep_ot_enabled.checked = !!shift.otEnabled;
+  }
+
+  if (window.ep_ot_multiplier) {
+    ep_ot_multiplier.value = shift.otMultiplier ?? 1;
+  }
+
+  // 🔥 VISIBILITY SYNC
+  if (window.shiftBox) {
+    shiftBox.style.display = ep_shift_enabled.checked ? "block" : "none";
+  }
+
+  if (window.otBox) {
+    otBox.style.display = ep_ot_enabled.checked ? "block" : "none";
+  }
+
+// ===== LOAD BONUS / LEAVE / INCREMENT =====
+const b = p.benefits || getDefaultBenefits();
+
+// BONUS
+bonusEnabled.checked = b.bonus.enabled;
+bonusPerP.value = b.bonus.ratePerP;
+bonusAccrued.value = b.bonus.accruedAmount;
+
+// LEAVE
+leaveEnabled.checked = b.leave.enabled;
+leavePerP.value = b.leave.ratePerP;
+leaveBalance.value = b.leave.balance;
+
+// INCREMENT
+incrementEnabled.checked = b.increment.enabled;
+incrementType.value = b.increment.type;
+incrementValue.value = b.increment.value;
+incrementCycle.value = b.increment.cycle;
+incrementMonth.value = b.increment.applyMonth;
+lastIncrementDate.value = b.increment.lastAppliedOn;
+
+  /* ===== STATUS ===== */
+  if ($("ep_status")) $("ep_status").value = p.status || "Active";
+  if ($("ep_leftdate")) $("ep_leftdate").value = p.leftDate || "";
+
+  /* ===== OPEN PROFILE UI ===== */
+  if ($("employeeProfile")) {
+    $("employeeProfile").style.display = "block";
+
+    // 🔥 STEP 4: LOAD DOCUMENT PREVIEW (AFTER KEY SET)
+    loadEmployeeDocs();
+  }
+}
+
+function saveEmployeeProfile(){
+
+  if (!ACTIVE_EMP_KEY) {
+    alert("Employee not selected");
+    return;
+  }
+
+  // 🔐 ACTIVE_EMP_KEY MUST BE UID
+  const uid = ACTIVE_EMP_KEY;
+
+  const old = employeeProfiles[uid] || {};
+
+  employeeProfiles[uid] = {
+    ...old,   // 🔐 purana data safe
+
+    uid,      // ✅ UID ALWAYS STORE
+
+    // ===== BASIC =====
+    empId: $("ep_empid")?.value.trim() || old.empId || "",
+    name: $("ep_name")?.value.trim() || old.name || "",
+    father: $("ep_father")?.value.trim() || old.father || "",
+    designation: $("ep_designation")?.value || old.designation || "",
+    department: $("ep_department")?.value || old.department || "",
+    mobile: $("ep_mobile")?.value || old.mobile || "",
+    email: $("ep_email")?.value || old.email || "",
+    dob: $("ep_dob")?.value || old.dob || "",
+    doj: $("ep_doj")?.value || old.doj || "",
+
+    // ===== SALARY =====
+    payType: $("ep_paytype")?.value || old.payType || "",
+    rate: $("ep_rate")?.value !== ""
+      ? Number($("ep_rate").value)
+      : (old.rate || 0),
+
+    monthlyWage: $("ep_monthly")?.value || old.monthlyWage || "",
+    dailyWage: $("ep_daily")?.value || old.dailyWage || "",
+    hourlyWage: $("ep_hourly")?.value || old.hourlyWage || "",
+    otWage: $("ep_ot")?.value || old.otWage || "",
+    restDays: $("ep_rest")?.value || old.restDays || "",
+
+// ===== SHIFT STRUCTURE =====
+    shift: {
+      enabled      : $("ep_shift_enabled")?.checked 
+                      ?? old.shift?.enabled 
+                      ?? false,
+
+      standard     : Number($("ep_shift_standard")?.value || old.shift?.standard || 8),
+
+      extended     : Number($("ep_shift_extended")?.value || old.shift?.extended || 0),
+
+      sameRate     : $("ep_extended_same_rate")?.checked 
+                      ?? old.shift?.sameRate 
+                      ?? true,
+
+      otEnabled    : $("ep_ot_enabled")?.checked 
+                      ?? old.shift?.otEnabled 
+                      ?? false,
+
+      otMultiplier : Number($("ep_ot_multiplier")?.value || old.shift?.otMultiplier || 1)
+    },
+
+    // ===== BANK & STATUTORY =====
+    bank: $("ep_bank")?.value || old.bank || "",
+    ifsc: $("ep_ifsc")?.value || old.ifsc || "",
+    uan: $("ep_uan")?.value || old.uan || "",
+
+benefits: {
+  bonus: {
+    enabled: bonusEnabled.checked,
+    ratePerP: Number(bonusPerP.value) || 0,
+    accruedAmount: old.benefits?.bonus?.accruedAmount || 0
+  },
+  leave: {
+    enabled: leaveEnabled.checked,
+    ratePerP: Number(leavePerP.value) || 0,
+    balance: old.benefits?.leave?.balance || 0
+  },
+  increment: {
+    enabled: incrementEnabled.checked,
+    type: incrementType.value,
+    value: Number(incrementValue.value) || 0,
+    cycle: incrementCycle.value,
+    applyMonth: incrementMonth.value,
+    lastAppliedOn: old.benefits?.increment?.lastAppliedOn || ""
+  },
+  stats: old.benefits?.stats || {
+    yearlyPCount: 0,
+    yearlyBonusAccrued: 0,
+    yearlyLeaveAccrued: 0
+  }
+},
+
+    // ✅ EPF
+epfEnabled: $("ep_epf_enabled")
+  ? $("ep_epf_enabled").checked
+  : (old.epfEnabled ?? false),
+
+epf: $("ep_epf_enabled")?.checked
+  ? $("ep_epf")?.value || ""
+  : "",
+
+// ✅ ESIC
+esicEnabled: $("ep_esic_enabled")
+  ? $("ep_esic_enabled").checked
+  : (old.esicEnabled ?? false),
+
+esic: $("ep_esic_enabled")?.checked
+  ? $("ep_esic")?.value || ""
+  : "",
+
+    // ===== STATUS =====
+    status: $("ep_status")?.value || old.status || "Active",
+    leftDate: $("ep_leftdate")?.value || old.leftDate || ""
+  };
+
+  // 🔐 SAVE (COMPANY WISE)
+const company = getCompanySession();
+if(!company) return alert("Company not selected");
+
+const all = JSON.parse(
+  localStorage.getItem("COMPANY_EMP_PROFILES")
+) || {};
+
+all[company] = employeeProfiles;
+
+localStorage.setItem(
+  "COMPANY_EMP_PROFILES",
+  JSON.stringify(all)
+);
+
+  // 🔁 MASTER SYNC (VERY IMPORTANT)
+  const idx = masters.findIndex(m => m.uid === uid);
+  if (idx !== -1) {
+    masters[idx].n = employeeProfiles[uid].name;
+    masters[idx].d = employeeProfiles[uid].designation;
+    saveCompanyData("masters", masters);
+    loadMasters();
+  }
+
+  alert("Employee profile saved successfully ✅");
+  closeEmployeeProfile();
+}
+
+function closeEmployeeProfile(){
+  const box = document.getElementById("employeeProfile");
+  if(box){
+    box.style.display = "none";
+  }
+
+  // 🔒 DO NOT TOUCH ACTIVE_EMP_KEY HERE
+  // ACTIVE_EMP_KEY MUST SURVIVE
+}
+
+// ===== BONUS / LEAVE / INCREMENT STRUCTURE =====
+function getDefaultBenefits() {
+  return {
+    bonus: {
+      enabled: false,
+      ratePerP: 0,
+      accruedAmount: 0
+    },
+    leave: {
+      enabled: false,
+      ratePerP: 0,
+      balance: 0
+    },
+    increment: {
+      enabled: false,
+      type: "",
+      value: 0,
+      cycle: "YEARLY",
+      applyMonth: "APR",
+      lastAppliedOn: ""
+    },
+    stats: {
+      yearlyPCount: 0,
+      yearlyBonusAccrued: 0,
+      yearlyLeaveAccrued: 0
+    }
+  };
+}
+// ===== DOCUMENT RULES =====
+const MANDATORY_DOCS = [
+  "photo",
+  "aadhaar_front",
+  "aadhaar_back",
+  "pan",
+  "bank"
+];
+
+function hasAllMandatoryDocs(){
+  // 🔒 login / no employee selected safe
+  if(!ACTIVE_EMP_KEY) return true;
+
+  const key = getActiveEmpKey();
+  if(!key) return true;
+
+  const store = JSON.parse(localStorage.getItem(key) || "{}");
+
+  return MANDATORY_DOCS.every(doc => store[doc]);
+}
+
+/* ===== DOCUMENT STORAGE (FINAL & STABLE) ===== */
+
+function getActiveEmpKey(){
+  if(!ACTIVE_EMP_KEY) return null;
+  return "EMP_DOC__" + ACTIVE_EMP_KEY; // 🔒 FINAL
+}
+
+function handleDocUpload(input, type){
+
+  console.log("UPLOAD CLICKED", {
+    ACTIVE_EMP_KEY,
+    DOC_KEY: getActiveEmpKey(),
+    type
+  });
+
+  if(!input.files[0]) return;
+
+  if(!ACTIVE_EMP_KEY){
+    alert("Employee not selected (UID missing)");
+    return;
+  }
+
+  const key = getActiveEmpKey();
+  if(!key){
+    alert("Document key generation failed");
+    return;
+  }
+
+  console.log("Uploading doc to:", key, type); // 🔍 DEBUG
+
+  const file = input.files[0];
+  const reader = new FileReader();
+
+  reader.onload = function(e){
+
+    let store = JSON.parse(localStorage.getItem(key) || "{}");
+
+    store[type] = {
+      name: file.name,
+      data: e.target.result,
+      mime: file.type
+    };
+
+    localStorage.setItem(key, JSON.stringify(store));
+    renderPreview(type);
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function renderPreview(type){
+  if(!ACTIVE_EMP_KEY) return;
+
+  const preview = document.getElementById("preview_" + type);
+  if(!preview) return;
+
+  const key = getActiveEmpKey();
+  if(!key) return;
+
+  const store = JSON.parse(localStorage.getItem(key) || "{}");
+
+  if(!store[type]){
+    preview.innerHTML = "";
+    return;
+  }
+
+  if(store[type].mime && store[type].mime.includes("image")){
+    preview.innerHTML = `<img src="${store[type].data}" style="max-width:120px">`;
+  }else{
+    preview.innerHTML = `<p>📄 ${store[type].name}</p>`;
+  }
+}
+
+function downloadDoc(type){
+  const key = getActiveEmpKey();
+  if(!key) return;
+
+  const store = JSON.parse(localStorage.getItem(key) || {});
+  if(!store[type]) return alert("Document not uploaded");
+
+  const a = document.createElement("a");
+  a.href = store[type].data;
+  a.download = store[type].name;
+  a.click();
+}
+
+function loadEmployeeDocs(){
+  if(!ACTIVE_EMP_KEY) return;
+
+  [
+    "photo",
+    "aadhaar_front",
+    "aadhaar_back",
+    "bank",
+    "pan",
+    "education",
+    "experience",
+    "appointment",
+    "pf",
+    "esic"
+  ].forEach(renderPreview);
+}
+
+// ===== BIND SHIFT / OT TOGGLES =====
+  if (window.ep_shift_enabled) {
+    ep_shift_enabled.onchange = e => {
+      shiftBox.style.display = e.target.checked ? "block" : "none";
+    };
+  }
+
+  if (window.ep_ot_enabled) {
+    ep_ot_enabled.onchange = e => {
+      otBox.style.display = e.target.checked ? "block" : "none";
+    };
+  }
+
+function clearAllDocPreviews(){
+  [
+    "photo",
+    "aadhaar_front",
+    "aadhaar_back",
+    "bank",
+    "pan",
+    "education",
+    "experience",
+    "appointment",
+    "pf",
+    "esic"
+  ].forEach(type => {
+    const p = document.getElementById("preview_" + type);
+    if(p) p.innerHTML = "";
+  });
+}
+
+function toggleEmployeeStatus(index){
+  const m = masters[index];
+  const key = makeEmpKey(m.n, m.f || "");
+  const p = employeeProfiles[key];
+
+  if (!p) return;
+
+  const next =
+    p.status === "Active" ? "Inactive" :
+    p.status === "Inactive" ? "Left" : "Active";
+
+  p.status = next;
+  if (next === "Left") {
+    p.leftDate = new Date().toISOString().slice(0,10);
+  }
+
+  localStorage.setItem("employeeProfiles", JSON.stringify(employeeProfiles));
+  alert(`Status changed to ${next}`);
+}
+
+function openSection(id) {
+
+  // sab section hide
+  document.querySelectorAll(".section").forEach(s => {
+    s.style.display = "none";
+  });
+
+  // selected section show
+  const sec = document.getElementById(id);
+  if (sec) sec.style.display = "block";
+
+  // 🔥 ONLY WHEN PAYROLL OPEN
+  if (id === "payrollSection") {
+    loadPayrollEmployees();
+  }
+}
+
+function aggregateMonthlyAttendance(empName, month) {
+
+  const company = getCompanySession();
+  const att = getMonthlyAttendance(company, month);
+
+  const master = masters.find(e => e.n === empName);
+  if (!master) return null;
+
+  const profile = employeeProfiles[makeEmpKey(master.n, master.f || "")];
+  if (!profile) return null;
+
+  const shiftHours = Number(profile.shift?.baseHours || 8);
+  const splitOT    = !!profile.shift?.splitOT;
+  const otDouble   = !!profile.shift?.otDouble;
+
+  let result = {
+    P: 0, PR: 0, PH: 0, R: 0, H: 0,
+    workHours: 0,
+    paidHours: 0,
+    otHours: 0
+  };
+
+  att.forEach(d => {
+    if (d.n !== empName) return;
+
+    const hours = Number(d.h || 0);
+
+    if (d.s === "P") {
+      result.P++;
+      result.workHours += hours;
+
+      if (hours >= shiftHours) {
+        result.paidHours += shiftHours;
+
+        if (hours > shiftHours) {
+          let ot = hours - shiftHours;
+          result.otHours += otDouble ? ot * 2 : ot;
+        }
+
+      } else {
+        // late / early exit
+        result.paidHours += hours;
+      }
+    }
+
+    if (d.s === "PR" || d.s === "PH") {
+      result[d.s]++;
+      result.paidHours += shiftHours;
+    }
+
+    if (d.s === "R" || d.s === "H") {
+      result[d.s]++;
+    }
+  });
+
+  return result;
+}
+
+function getDaysInMonth(month){
+  const [y, m] = month.split("-"); // "2025-02"
+  return new Date(y, m, 0).getDate();
+}
+
+function getExpectedHours(profile, month){
+  const days = getDaysInMonth(month);
+  const shiftHours = Number(profile.shift?.baseHours || 8);
+  return days * shiftHours;
+}
+
+function getWorkedMinutes(d) {
+  if (d.t) {
+    const h = d.t.match(/(\d+)\s*h/);
+    const m = d.t.match(/(\d+)\s*m/);
+    return (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0);
+  }
+  if (d.h) return Number(d.h) * 60;
+  return 0;
+}
+function calculatePayroll() {
+
+  const empName = $("pay_emp")?.value;
+  const month   = $("pay_month")?.value;
+
+  if (!empName || !month) {
+    alert("Employee & Month select karein");
+    return;
+  }
+
+  const master = masters.find(e => e.n === empName);
+  if (!master) return alert("Employee not found");
+
+  const empKey  = master.uid;
+  const profile = employeeProfiles[empKey];
+  if (!profile) return alert("Profile missing");
+
+  const company = getCompanySession();
+  const att = getMonthlyAttendance(company, month) || [];
+
+  const baseShiftHours   = Number(profile.shift?.baseHours || 8);
+  const baseShiftMinutes = baseShiftHours * 60;
+
+  let P = 0, PR = 0, PH = 0;
+  let workMinutes = 0;
+  let otMinutes   = 0;
+
+  const countedDays = new Set();
+
+  att.forEach(d => {
+
+    if (d.uid && d.uid !== empKey) return;
+    if (!d.uid && d.n !== empName) return;
+    if (!d.d || countedDays.has(d.d)) return;
+
+    countedDays.add(d.d);
+
+    const status = d.s;
+    const workedMinutes = getWorkedMinutes(d);
+
+    /* ========== PRESENT ========== */
+    if (status === "P") {
+      P++;
+
+      if (workedMinutes > baseShiftMinutes) {
+        workMinutes += baseShiftMinutes;
+        otMinutes   += workedMinutes - baseShiftMinutes;
+      } else {
+        workMinutes += workedMinutes;
+      }
+    }
+
+    /* ========== PAID REST / HOLIDAY ========== */
+    if (status === "PR" || status === "PH") {
+
+      status === "PR" ? PR++ : PH++;
+
+      const cfg = status === "PR"
+        ? profile.shift?.pr
+        : profile.shift?.ph;
+
+      if (!cfg) return;
+
+      const baseMinutes = (cfg.hours || baseShiftHours) * 60;
+
+      // CASE 1: kaam nahi kiya
+      if (!workedMinutes) {
+        workMinutes += baseMinutes;
+      }
+
+      // CASE 2: kaam kiya
+      else {
+
+        // DOUBLE PAY
+        if (cfg.doublePay) {
+          workMinutes += baseMinutes * 2;
+        }
+
+        // SINGLE PAY
+        else {
+          workMinutes += baseMinutes;
+
+          if (workedMinutes > baseMinutes) {
+            otMinutes += workedMinutes - baseMinutes;
+          }
+        }
+      }
+    }
+  });
+
+  const workHours = workMinutes / 60;
+  const otHours   = otMinutes / 60;
+
+  /* ========== SALARY ========== */
+
+  let basic = 0;
+  let otAmount = 0;
+
+  const [y, m] = month.split("-");
+  const daysInMonth = new Date(y, m, 0).getDate();
+
+  if (profile.payType === "MONTHLY") {
+
+    const monthly = Number(profile.monthlyWage || 0);
+    const expectedHours = daysInMonth * baseShiftHours;
+    const perHour = expectedHours ? monthly / expectedHours : 0;
+
+    basic = Math.round(workHours * perHour);
+    otAmount = Math.round(otHours * (profile.otWage || perHour));
+
+  } else if (profile.payType === "DAILY") {
+
+    const daily = Number(profile.dailyWage || 0);
+    const perHour = daily / baseShiftHours;
+
+    basic = Math.round(workHours * perHour);
+    otAmount = Math.round(otHours * (profile.otWage || perHour));
+
+  } else if (profile.payType === "HOURLY") {
+
+    const perHour = Number(profile.hourlyWage || 0);
+
+    basic = Math.round(workHours * perHour);
+    otAmount = Math.round(otHours * (profile.otWage || perHour));
+  }
+
+  const gross = basic + otAmount;
+
+  const epf = profile.epfEnabled ? Math.round(basic * 0.12) : 0;
+  const esic = profile.esicEnabled ? Math.round(gross * 0.0075) : 0;
+
+  const net = gross - epf - esic;
+
+  /* ========== UI ========== */
+
+  payrollResult.innerHTML = `
+    <b>${profile.name}</b><br><br>
+
+    P: ${P} | PR: ${PR} | PH: ${PH}<br>
+    Work Hours: ${workHours.toFixed(2)}<br>
+    OT Hours: ${otHours.toFixed(2)}<br><br>
+
+    Basic: ₹${basic}<br>
+    OT: ₹${otAmount}<br><br>
+
+    EPF: ₹${epf}<br>
+    ESIC: ₹${esic}<br><br>
+
+    <b>Net Salary: ₹${net}</b>
+  `;
+}
+
+function savePayroll() {
+
+  const emp = document.getElementById("pay_emp")?.value;
+  const month = document.getElementById("pay_month")?.value;
+  const company = getCompanySession();
+
+  if (!emp || !month) {
+    alert("Employee & Month required");
+    return;
+  }
+
+  const key = `payroll_${company}_${emp}_${month}`;
+
+  const data = {
+    emp,
+    month,
+    generatedOn: new Date().toISOString()
+  };
+
+  localStorage.setItem(key, JSON.stringify(data));
+  alert("Payroll saved successfully");
+}
+function loadPayrollEmployees() {
+  const sel = document.getElementById("pay_emp");
+  if (!sel) return;
+
+  sel.innerHTML = `<option value="">Select Employee</option>`;
+
+  (masters || []).forEach(m => {
+    sel.innerHTML += `<option value="${m.n}">${m.n}</option>`;
+  });
+}
+function printPayslip() {
+  window.print();
+}
+
+function updateTotalEmployee(){
+  let total = 0;
+  if (typeof masters === "object" && masters !== null) {
+    total = Object.keys(masters).length;
+  }
+  document.getElementById("dashTotal").innerText = total;
+}
+function showTotalEmployeeList() {
+
+  if (!masters || !masters.length) {
+    alert("No employees found");
+    return;
+  }
+
+  let html = "<h3>Total Employees</h3><ul>";
+
+  masters.forEach(m => {
+    html += `<li>${m.n}</li>`;
+  });
+
+  html += "</ul>";
+
+  showDashboardPopup(html); // 👈 वही popup जो P / A में use होता है
+}
+
+function startDateTime(){
+  setInterval(()=>{
+    const now = new Date();
+    const options = {
+      weekday:'long',
+      year:'numeric',
+      month:'short',
+      day:'numeric',
+      hour:'2-digit',
+      minute:'2-digit',
+      second:'2-digit'
+    };
+    document.getElementById("dateTitle").innerText =
+      now.toLocaleDateString('en-IN',options);
+  },1000);
+}
+
+startDateTime();
+  
+/* ===============================
+   ONE SOURCE OF TRUTH – SECTION CONTROL
+================================ */
+
+function showSection(id) {
+  document.querySelectorAll(".app-section").forEach(sec => {
+    sec.style.display = "none";
+  });
+
+  const el = document.getElementById(id);
+  if (el) el.style.display = "block";
+}
+
+/* ---------- TOP / HOME ---------- */
+function openHome() {
+  showSection("homeSection");
+}
+
+function goDashboard() {
+  openHome();
+}
+
+/* ---------- COMPANY ---------- */
+function openCompany() {
+  showSection("companySection");
+}
+
+/* ---------- ATTENDANCE ---------- */
+/* 🔴 REAL attendance section = attSection */
+function openAttendance() {
+  showSection("attSection");
+}
+
+function openDailyAttendance() {
+  showSection("attSection");
+}
+
+/* ---------- MONTHLY ---------- */
+function openMonthlyAttendance() {
+  showSection("monthlyAttendanceSection");
+}
+
+/* ---------- EMPLOYEE ---------- */
+function openEmployees() {
+  // 🔴 REAL employee section
+  showSection("empSection");
+}
+
+/* ---------- PAYROLL ---------- */
+function openPayroll() {
+  showSection("payrollSection");
+}
+
+/* ---------- MORE / MENU ---------- */
+function openMoreMenu() {
+  toggleMenu?.();
+}
+
+/* ---------- FAB ---------- */
+function openFabAction() {
+  openAttendance();
+}
+
+/* ===============================
+   🔍 GLOBAL EMPLOYEE SEARCH – CLEAN
+   ONE SOURCE OF TRUTH
+================================ */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+  const btn   = document.getElementById("searchBtn");
+  const box   = document.getElementById("topSearchBox");
+  const input = document.getElementById("globalEmpSearch");
+
+  // 🔐 Login / page safe
+  if (!btn || !box || !input) return;
+
+  let isOpen = false;
+
+  function openSearch() {
+    box.style.display = "block";
+    setTimeout(() => input.focus(), 50);
+    isOpen = true;
+  }
+
+  function closeSearch() {
+    box.style.display = "none";
+    input.value = "";
+    isOpen = false;
+
+    // 🔥 full restore
+    if (typeof filterAllByEmployee === "function") {
+      filterAllByEmployee();
+    }
+  }
+
+  /* 🔍 Button toggle */
+  btn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    isOpen ? closeSearch() : openSearch();
+  });
+
+  /* 🖱 Outside click → close */
+  document.addEventListener("click", function (e) {
+    if (isOpen && !box.contains(e.target) && e.target !== btn) {
+      closeSearch();
+    }
+  });
+
+  /* 🛑 Inside click safe */
+  box.addEventListener("click", e => e.stopPropagation());
+
+});
+
+/* ===============================
+   🕒 HEADER DATE & TIME – CLEAN
+   ONE SOURCE OF TRUTH
+================================ */
+
+let headerDate = new Date(); // selected / today
+
+document.addEventListener("DOMContentLoaded", function () {
+
+  const headerEl = document.getElementById("liveDateTime");
+  const titleEl  = document.getElementById("dateTitle");
+
+  // 🔐 Page / login safe
+  if (!headerEl && !titleEl) return;
+
+  function renderHeaderDateTime() {
+    const now = new Date();
+
+    const dateText = headerDate.toLocaleDateString("en-IN", {
+      weekday: "long",
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    });
+
+    const timeText = now.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+
+    if (headerEl) {
+      headerEl.innerText = `${dateText}  |  ${timeText}`;
+    }
+
+    if (titleEl) {
+      titleEl.innerText = `${dateText}  ${timeText}`;
+    }
+  }
+
+  // ⏱ single interval
+  renderHeaderDateTime();
+  setInterval(renderHeaderDateTime, 1000);
+
+});
+
+/* 👆 tap to open date picker */
+function openHeaderDate() {
+  const picker = document.getElementById("headerDatePicker");
+  picker?.showPicker();
+}
+
+/* 📅 set custom date */
+function setHeaderDate(val) {
+  if (!val) return;
+  headerDate = new Date(val);
+}
+
+document.addEventListener("DOMContentLoaded", startLiveDateTime);
+
+$("ep_epf_enabled").addEventListener("change", function () {
+  $("ep_epf").disabled = !this.checked;
+  if (!this.checked) $("ep_epf").value = "";
+});
+
+$("ep_esic_enabled").addEventListener("change", function () {
+  $("ep_esic").disabled = !this.checked;
+  if (!this.checked) $("ep_esic").value = "";
+});
+
+function loadEmployeeProfile(key) {
+  const p = employeeProfiles[key];
+  if (!p) return;
+
+  $("ep_epf_enabled").checked = !!p.epfEnabled;
+  $("ep_epf").disabled = !p.epfEnabled;
+  $("ep_epf").value = p.epf || "";
+
+  $("ep_esic_enabled").checked = !!p.esicEnabled;
+  $("ep_esic").disabled = !p.esicEnabled;
+  $("ep_esic").value = p.esic || "";
+}
+
+
+function loadEmployeeProfiles(){
+  const company = getCompanySession();
+  if(!company){
+    employeeProfiles = {};
+    return;
+  }
+
+  const all = JSON.parse(
+    localStorage.getItem("COMPANY_EMP_PROFILES")
+  ) || {};
+
+  employeeProfiles = all[company] || {};
+}
+
+Object.values(employeeProfiles).forEach(p => {
+  if (!p.benefits) {
+    p.benefits = getDefaultBenefits();
+  }
+});
+
+window.addEventListener("load", loadAll);
+
+function openEmployeeMaster() {
+
+  const body = document.getElementById("dashModalBody");
+  const title = document.getElementById("dashModalTitle");
+
+  body.innerHTML = "";
+  title.innerText = "Total Employees";
+
+  if (!masters || masters.length === 0) {
+    body.innerHTML = `
+      <tr>
+        <td colspan="3">No employees found</td>
+      </tr>
+    `;
+  } else {
+    masters.forEach(m => {
+      body.innerHTML += `
+        <tr>
+          <td>${m.n}</td>
+          <td>${m.d || ""}</td>
+          <td>${m.status || "Active"}</td>
+        </tr>
+      `;
+    });
+  }
+
+  document.getElementById("dashModal").style.display = "block";
+}
+
+// Advance / Deduction toggle
+$("ep_deduction_enabled")?.addEventListener("change", function () {
+  document.getElementById("deductionBox").style.display =
+    this.checked ? "block" : "none";
+});
+
+document.addEventListener("DOMContentLoaded", function(){
+
+  const prEnable = document.getElementById("ep_pr_enabled");
+  const phEnable = document.getElementById("ep_ph_enabled");
+
+  if(prEnable){
+    prEnable.addEventListener("change", function(){
+      document.getElementById("pr_config").style.display =
+        this.checked ? "block" : "none";
+    });
+  }
+
+  if(phEnable){
+    phEnable.addEventListener("change", function(){
+      document.getElementById("ph_config").style.display =
+        this.checked ? "block" : "none";
+    });
+  }
+
+});
+
+</script>
+</body>
+</html>
